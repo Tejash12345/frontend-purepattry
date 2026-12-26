@@ -8,7 +8,9 @@ const HomePage = () => {
 
   const handleSearchSubmit = (searchFormValues: SearchForm) => {
     navigate({
-      pathname: `/search/${searchFormValues.searchQuery}`,
+      pathname: `/search/${encodeURIComponent(
+        searchFormValues.searchQuery.trim()
+      )}`,
     });
   };
 
@@ -31,7 +33,7 @@ const HomePage = () => {
             Order takeaway even faster!
           </span>
           <span>
-            Download the MernEats App for faster ordering and personalised
+            Download the PurePattry App for faster ordering and personalised
             recommendations
           </span>
           <img src={appDownloadImage} />

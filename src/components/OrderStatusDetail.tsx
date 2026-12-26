@@ -1,3 +1,4 @@
+import { formatOrderTotal } from "@/lib/utils";
 import { Order } from "@/types";
 import { Separator } from "./ui/separator";
 
@@ -19,7 +20,7 @@ const OrderStatusDetail = ({ order }: Props) => {
         <span className="font-bold">Your Order</span>
         <ul>
           {order.cartItems.map((item) => (
-            <li>
+            <li key={item.menuItemId}>
               {item.name} x {item.quantity}
             </li>
           ))}
@@ -28,7 +29,7 @@ const OrderStatusDetail = ({ order }: Props) => {
       <Separator />
       <div className="flex flex-col">
         <span className="font-bold">Total</span>
-        <span>₹{(order.totalAmount / 100).toFixed(2)}</span>
+        <span>{formatOrderTotal(order.totalAmount)}</span>
       </div>
     </div>
   );

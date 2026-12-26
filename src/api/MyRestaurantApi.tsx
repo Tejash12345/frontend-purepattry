@@ -1,14 +1,20 @@
+import { API_BASE_URL } from "@/config/env";
 import { Order, Restaurant } from "@/types";
 import { useAuth0 } from "@auth0/auth0-react";
-import { useMutation, useQuery } from "react-query";
+import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "sonner";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+// Shows the server's reason (for example an image that is too large).
+const getErrorMessage = async (response: Response, fallback: string) => {
+  const body = await response.json().catch(() => null);
+  return body?.message || body?.errors?.[0]?.msg || fallback;
+};
+
 
 export const useGetMyRestaurant = () => {
   const { getAccessTokenSilently } = useAuth0();
 
-  const getMyRestaurantRequest = async (): Promise<Restaurant> => {
+  const getMyRestaurantRequest = async (): Promise<Restaurant | null> => {
     const accessToken = await getAccessTokenSilently();
 
     const response = await fetch(`${API_BASE_URL}/api/my/restaurant`, {
@@ -17,6 +23,11 @@ export const useGetMyRestaurant = () => {
         Authorization: `Bearer ${accessToken}`,
       },
     });
+
+    // The user has not created a restaurant yet.
+    if (response.status === 404) {
+      return null;
+    }
 
     if (!response.ok) {
       throw new Error("Failed to get restaurant");
@@ -33,6 +44,7 @@ export const useGetMyRestaurant = () => {
 };
 
 export const useCreateMyRestaurant = () => {
+  const queryClient = useQueryClient();
   const { getAccessTokenSilently } = useAuth0();
 
   const createMyRestaurantRequest = async (
@@ -49,31 +61,33 @@ export const useCreateMyRestaurant = () => {
     });
 
     if (!response.ok) {
-      throw new Error("Failed to create restaurant");
+      throw new Error(
+        await getErrorMessage(response, "Unable to create restaurant")
+      );
     }
 
     return response.json();
   };
 
-  const {
-    mutate: createRestaurant,
-    isLoading,
-    isSuccess,
-    error,
-  } = useMutation(createMyRestaurantRequest);
-
-  if (isSuccess) {
-    toast.success("Restaurant created!");
-  }
-
-  if (error) {
-    toast.error("Unable to update restaurant");
-  }
+  const { mutate: createRestaurant, isLoading } = useMutation(
+    createMyRestaurantRequest,
+    {
+      onSuccess: (restaurant) => {
+        toast.success("Restaurant created!");
+        // The form now has a restaurant to edit, so the next save updates it.
+        queryClient.setQueryData("fetchMyRestaurant", restaurant);
+      },
+      onError: (error: Error) => {
+        toast.error(error.message);
+      },
+    }
+  );
 
   return { createRestaurant, isLoading };
 };
 
 export const useUpdateMyRestaurant = () => {
+  const queryClient = useQueryClient();
   const { getAccessTokenSilently } = useAuth0();
 
   const updateRestaurantRequest = async (
@@ -89,27 +103,27 @@ export const useUpdateMyRestaurant = () => {
       body: restaurantFormData,
     });
 
-    if (!response) {
-      throw new Error("Failed to update restaurant");
+    if (!response.ok) {
+      throw new Error(
+        await getErrorMessage(response, "Unable to update restaurant")
+      );
     }
 
     return response.json();
   };
 
-  const {
-    mutate: updateRestaurant,
-    isLoading,
-    error,
-    isSuccess,
-  } = useMutation(updateRestaurantRequest);
-
-  if (isSuccess) {
-    toast.success("Restaurant Updated");
-  }
-
-  if (error) {
-    toast.error("Unable to update restaurant");
-  }
+  const { mutate: updateRestaurant, isLoading } = useMutation(
+    updateRestaurantRequest,
+    {
+      onSuccess: (restaurant) => {
+        toast.success("Restaurant Updated");
+        queryClient.setQueryData("fetchMyRestaurant", restaurant);
+      },
+      onError: (error: Error) => {
+        toast.error(error.message);
+      },
+    }
+  );
 
   return { updateRestaurant, isLoading };
 };
@@ -126,6 +140,10 @@ export const useGetMyRestaurantOrders = () => {
         "Content-Type": "application/json",
       },
     });
+
+    if (response.status === 404) {
+      return [];
+    }
 
     if (!response.ok) {
       throw new Error("Failed to fetch orders");
@@ -148,6 +166,7 @@ type UpdateOrderStatusRequest = {
 };
 
 export const useUpdateMyRestaurantOrder = () => {
+  const queryClient = useQueryClient();
   const { getAccessTokenSilently } = useAuth0();
 
   const updateMyRestaurantOrder = async (
@@ -174,22 +193,18 @@ export const useUpdateMyRestaurantOrder = () => {
     return response.json();
   };
 
-  const {
-    mutateAsync: updateRestaurantStatus,
-    isLoading,
-    isError,
-    isSuccess,
-    reset,
-  } = useMutation(updateMyRestaurantOrder);
-
-  if (isSuccess) {
-    toast.success("Order updated");
-  }
-
-  if (isError) {
-    toast.error("Unable to update order");
-    reset();
-  }
+  const { mutate: updateRestaurantStatus, isLoading } = useMutation(
+    updateMyRestaurantOrder,
+    {
+      onSuccess: () => {
+        toast.success("Order updated");
+        return queryClient.invalidateQueries("fetchMyRestaurantOrders");
+      },
+      onError: () => {
+        toast.error("Unable to update order");
+      },
+    }
+  );
 
   return { updateRestaurantStatus, isLoading };
 };

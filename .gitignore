@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Environment files (set these in Vercel Project Settings instead)
+.env
+.env.*
+!.env.example
+.vercel

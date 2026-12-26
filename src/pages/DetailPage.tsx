@@ -64,11 +64,13 @@ const DetailPage = () => {
     });
   };
 
-  const removeFromCart = (cartItem: CartItem) => {
+  const setQuantity = (cartItem: CartItem, quantity: number) => {
     setCartItems((prevCartItems) => {
-      const updatedCartItems = prevCartItems.filter(
-        (item) => cartItem._id !== item._id
-      );
+      const updatedCartItems = prevCartItems
+        .map((item) =>
+          item._id === cartItem._id ? { ...item, quantity } : item
+        )
+        .filter((item) => item.quantity > 0);
 
       sessionStorage.setItem(
         `cartItems-${restaurantId}`,
@@ -79,7 +81,7 @@ const DetailPage = () => {
     });
   };
 
-  const onCheckout = async (userFormData: UserFormData) => {
+  const onCheckout = (userFormData: UserFormData) => {
     if (!restaurant) {
       return;
     }
@@ -100,12 +102,15 @@ const DetailPage = () => {
       },
     };
 
-    const data = await createCheckoutSession(checkoutData);
-    window.location.href = data.url;
+    createCheckoutSession(checkoutData);
   };
 
-  if (isLoading || !restaurant) {
+  if (isLoading) {
     return "Loading...";
+  }
+
+  if (!restaurant) {
+    return "Restaurant not found";
   }
 
   return (
@@ -122,6 +127,7 @@ const DetailPage = () => {
           <span className="text-2xl font-bold tracking-tight">Menu</span>
           {restaurant.menuItems.map((menuItem) => (
             <MenuItem
+              key={menuItem._id}
               menuItem={menuItem}
               addToCart={() => addToCart(menuItem)}
             />
@@ -133,7 +139,7 @@ const DetailPage = () => {
             <OrderSummary
               restaurant={restaurant}
               cartItems={cartItems}
-              removeFromCart={removeFromCart}
+              setQuantity={setQuantity}
             />
             <CardFooter>
               <CheckoutButton

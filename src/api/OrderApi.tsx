@@ -1,9 +1,8 @@
+import { API_BASE_URL } from "@/config/env";
 import { Order } from "@/types";
 import { useAuth0 } from "@auth0/auth0-react";
 import { useMutation, useQuery } from "react-query";
 import { toast } from "sonner";
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export const useGetMyOrders = () => {
   const { getAccessTokenSilently } = useAuth0();
@@ -71,23 +70,24 @@ export const useCreateCheckoutSession = () => {
     );
 
     if (!response.ok) {
-      throw new Error("Unable to create checkout session");
+      const body = await response.json().catch(() => null);
+      throw new Error(body?.message || "Unable to create checkout session");
     }
 
     return response.json();
   };
 
-  const {
-    mutateAsync: createCheckoutSession,
-    isLoading,
-    error,
-    reset,
-  } = useMutation(createCheckoutSessionRequest);
-
-  if (error) {
-    toast.error(error.toString());
-    reset();
-  }
+  const { mutate: createCheckoutSession, isLoading } = useMutation(
+    createCheckoutSessionRequest,
+    {
+      onSuccess: (data: { url: string }) => {
+        window.location.href = data.url;
+      },
+      onError: (error: Error) => {
+        toast.error(error.message);
+      },
+    }
+  );
 
   return {
     createCheckoutSession,

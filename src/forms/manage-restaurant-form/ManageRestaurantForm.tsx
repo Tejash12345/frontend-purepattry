@@ -12,6 +12,13 @@ import { Button } from "@/components/ui/button";
 import { Restaurant } from "@/types";
 import { useEffect } from "react";
 
+// Vercel rejects request bodies over 4.5 MB, so the API accepts images up to 4 MB.
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+
+// Prices are stored in paise. Rounding clears float noise: 1.1 * 100 is
+// 110.00000000000001, which Stripe rejects.
+const toPaise = (rupees: number) => Math.round(rupees * 100).toString();
+
 const formSchema = z
   .object({
     restaurantName: z.string({
@@ -36,12 +43,18 @@ const formSchema = z
     }),
     menuItems: z.array(
       z.object({
+        _id: z.string().optional(),
         name: z.string().min(1, "name is required"),
         price: z.coerce.number().min(1, "price is required"),
       })
     ),
     imageUrl: z.string().optional(),
-    imageFile: z.instanceof(File, { message: "image is required" }).optional(),
+    imageFile: z
+      .instanceof(File, { message: "image is required" })
+      .refine((file) => file.size <= MAX_IMAGE_BYTES, {
+        message: "image must be 4 MB or smaller",
+      })
+      .optional(),
   })
   .refine((data) => data.imageUrl || data.imageFile, {
     message: "Either image URL or image File must be provided",
@@ -70,14 +83,12 @@ const ManageRestaurantForm = ({ onSave, isLoading, restaurant }: Props) => {
       return;
     }
 
-    // price lowest domination of 100 = 100pence == 1GBP
-    const deliveryPriceFormatted = parseInt(
-      (restaurant.deliveryPrice / 100).toFixed(2)
-    );
+    // stored in paise: 100 paise == 1 rupee
+    const deliveryPriceFormatted = restaurant.deliveryPrice / 100;
 
     const menuItemsFormatted = restaurant.menuItems.map((item) => ({
       ...item,
-      price: parseInt((item.price / 100).toFixed(2)),
+      price: item.price / 100,
     }));
 
     const updatedRestaurant = {
@@ -96,10 +107,7 @@ const ManageRestaurantForm = ({ onSave, isLoading, restaurant }: Props) => {
     formData.append("city", formDataJson.city);
     formData.append("country", formDataJson.country);
 
-    formData.append(
-      "deliveryPrice",
-      (formDataJson.deliveryPrice * 100).toString()
-    );
+    formData.append("deliveryPrice", toPaise(formDataJson.deliveryPrice));
     formData.append(
       "estimatedDeliveryTime",
       formDataJson.estimatedDeliveryTime.toString()
@@ -108,11 +116,12 @@ const ManageRestaurantForm = ({ onSave, isLoading, restaurant }: Props) => {
       formData.append(`cuisines[${index}]`, cuisine);
     });
     formDataJson.menuItems.forEach((menuItem, index) => {
+      // Keep the item's id, so carts that already hold it can still check out.
+      if (menuItem._id) {
+        formData.append(`menuItems[${index}][_id]`, menuItem._id);
+      }
       formData.append(`menuItems[${index}][name]`, menuItem.name);
-      formData.append(
-        `menuItems[${index}][price]`,
-        (menuItem.price * 100).toString()
-      );
+      formData.append(`menuItems[${index}][price]`, toPaise(menuItem.price));
     });
 
     if (formDataJson.imageFile) {

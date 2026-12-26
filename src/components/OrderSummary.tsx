@@ -3,15 +3,15 @@ import { Restaurant } from "@/types";
 import { CardContent, CardHeader, CardTitle } from "./ui/card";
 import { Badge } from "./ui/badge";
 import { Separator } from "./ui/separator";
-import { Trash } from "lucide-react";
+import { Minus, Plus, Trash } from "lucide-react";
 
 type Props = {
   restaurant: Restaurant;
   cartItems: CartItem[];
-  removeFromCart: (cartItem: CartItem) => void;
+  setQuantity: (cartItem: CartItem, quantity: number) => void;
 };
 
-const OrderSummary = ({ restaurant, cartItems, removeFromCart }: Props) => {
+const OrderSummary = ({ restaurant, cartItems, setQuantity }: Props) => {
   const getTotalCost = () => {
     const totalInPence = cartItems.reduce(
       (total, cartItem) => total + cartItem.price * cartItem.quantity,
@@ -33,11 +33,24 @@ const OrderSummary = ({ restaurant, cartItems, removeFromCart }: Props) => {
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
         {cartItems.map((item) => (
-          <div className="flex justify-between">
-            <span>
-              <Badge variant="outline" className="mr-2">
-                {item.quantity}
-              </Badge>
+          <div key={item._id} className="flex justify-between">
+            <span className="flex items-center gap-1">
+              <button
+                type="button"
+                aria-label={`Remove one ${item.name}`}
+                onClick={() => setQuantity(item, item.quantity - 1)}
+              >
+                <Minus size={16} />
+              </button>
+              <Badge variant="outline">{item.quantity}</Badge>
+              <button
+                type="button"
+                aria-label={`Add one ${item.name}`}
+                className="mr-1"
+                onClick={() => setQuantity(item, item.quantity + 1)}
+              >
+                <Plus size={16} />
+              </button>
               {item.name}
             </span>
             <span className="flex items-center gap-1">
@@ -45,7 +58,8 @@ const OrderSummary = ({ restaurant, cartItems, removeFromCart }: Props) => {
                 className="cursor-pointer"
                 color="red"
                 size={20}
-                onClick={() => removeFromCart(item)}
+                aria-label={`Remove ${item.name}`}
+                onClick={() => setQuantity(item, 0)}
               />
               ₹{((item.price * item.quantity) / 100).toFixed(2)}
             </span>

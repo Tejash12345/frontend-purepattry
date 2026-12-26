@@ -33,7 +33,7 @@ const CheckoutButton = ({ onCheckout, disabled, isLoading }: Props) => {
     });
   };
 
-  if (!isAuthenticated) {
+  if (!isAuthLoading && !isAuthenticated) {
     return (
       <Button onClick={onLogin} className="bg-orange-500 flex-1">
         Log in to check out
@@ -57,7 +57,7 @@ const CheckoutButton = ({ onCheckout, disabled, isLoading }: Props) => {
           currentUser={currentUser}
           onSave={onCheckout}
           isLoading={isGetUserLoading}
-          title="Confirm Deliery Details"
+          title="Confirm Delivery Details"
           buttonText="Continue to payment"
         />
       </DialogContent>

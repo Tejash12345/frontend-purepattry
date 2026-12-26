@@ -1,22 +1,41 @@
 import { useCreateMyUser } from "@/api/MyUserApi";
 import { useAuth0 } from "@auth0/auth0-react";
 import { useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 
 const AuthCallbackPage = () => {
   const navigate = useNavigate();
-  const { user } = useAuth0();
+  const { state } = useLocation();
+  const { user, isLoading, error } = useAuth0();
   const { createUser } = useCreateMyUser();
 
-  const hasCreatedUser = useRef(false);
+  const hasStarted = useRef(false);
 
   useEffect(() => {
-    if (user?.sub && user?.email && !hasCreatedUser.current) {
-      createUser({ auth0Id: user.sub, email: user.email });
-      hasCreatedUser.current = true;
+    // Leaving before Auth0 has finished would drop the login it is processing.
+    if (isLoading || hasStarted.current) {
+      return;
     }
-    navigate("/");
-  }, [createUser, navigate, user]);
+    hasStarted.current = true;
+
+    const finishLogin = async () => {
+      if (error) {
+        toast.error(`Unable to log in: ${error.message}`);
+      } else if (user?.sub && user.email) {
+        try {
+          await createUser({ auth0Id: user.sub, email: user.email });
+        } catch {
+          toast.error("Unable to set up your account. Please log in again.");
+        }
+      } else if (user) {
+        toast.error("Your login did not share an email address.");
+      }
+      navigate(state?.returnTo || "/", { replace: true });
+    };
+
+    finishLogin();
+  }, [createUser, error, isLoading, navigate, state, user]);
 
   return <>Loading...</>;
 };

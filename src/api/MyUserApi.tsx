@@ -1,12 +1,11 @@
+import { API_BASE_URL } from "@/config/env";
 import { User } from "@/types";
 import { useAuth0 } from "@auth0/auth0-react";
-import { useMutation, useQuery } from "react-query";
+import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "sonner";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-
 export const useGetMyUser = () => {
-  const { getAccessTokenSilently } = useAuth0();
+  const { getAccessTokenSilently, isAuthenticated } = useAuth0();
 
   const getMyUserRequest = async (): Promise<User> => {
     const accessToken = await getAccessTokenSilently();
@@ -26,15 +25,17 @@ export const useGetMyUser = () => {
     return response.json();
   };
 
-  const {
-    data: currentUser,
-    isLoading,
-    error,
-  } = useQuery("fetchCurrentUser", getMyUserRequest);
-
-  if (error) {
-    toast.error(error.toString());
-  }
+  const { data: currentUser, isLoading } = useQuery(
+    "fetchCurrentUser",
+    getMyUserRequest,
+    {
+      // Visitors who are not logged in have no profile to fetch.
+      enabled: isAuthenticated,
+      onError: (error: Error) => {
+        toast.error(error.message);
+      },
+    }
+  );
 
   return { currentUser, isLoading };
 };
@@ -86,6 +87,7 @@ type UpdateMyUserRequest = {
 };
 
 export const useUpdateMyUser = () => {
+  const queryClient = useQueryClient();
   const { getAccessTokenSilently } = useAuth0();
 
   const updateMyUserRequest = async (formData: UpdateMyUserRequest) => {
@@ -107,22 +109,15 @@ export const useUpdateMyUser = () => {
     return response.json();
   };
 
-  const {
-    mutateAsync: updateUser,
-    isLoading,
-    isSuccess,
-    error,
-    reset,
-  } = useMutation(updateMyUserRequest);
-
-  if (isSuccess) {
-    toast.success("User profile updated!");
-  }
-
-  if (error) {
-    toast.error(error.toString());
-    reset();
-  }
+  const { mutate: updateUser, isLoading } = useMutation(updateMyUserRequest, {
+    onSuccess: () => {
+      toast.success("User profile updated!");
+      queryClient.invalidateQueries("fetchCurrentUser");
+    },
+    onError: (error: Error) => {
+      toast.error(error.message);
+    },
+  });
 
   return { updateUser, isLoading };
 };

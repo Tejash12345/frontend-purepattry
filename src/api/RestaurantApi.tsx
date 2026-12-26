@@ -1,8 +1,7 @@
+import { API_BASE_URL } from "@/config/env";
 import { SearchState } from "@/pages/SearchPage";
 import { Restaurant, RestaurantSearchResponse } from "@/types";
 import { useQuery } from "react-query";
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export const useGetRestaurant = (restaurantId?: string) => {
   const getRestaurantByIdRequest = async (): Promise<Restaurant> => {
@@ -18,7 +17,7 @@ export const useGetRestaurant = (restaurantId?: string) => {
   };
 
   const { data: restaurant, isLoading } = useQuery(
-    "fetchRestaurant",
+    ["fetchRestaurant", restaurantId],
     getRestaurantByIdRequest,
     {
       enabled: !!restaurantId,
@@ -40,18 +39,21 @@ export const useSearchRestaurants = (
     params.set("sortOption", searchState.sortOption);
 
     const response = await fetch(
-      `${API_BASE_URL}/api/restaurant/search/${city}?${params.toString()}`
+      `${API_BASE_URL}/api/restaurant/search/${encodeURIComponent(
+        city as string
+      )}?${params.toString()}`
     );
 
-    if (!response.ok) {
-      throw new Error("Failed to get restaurant");
+    // For a city without restaurants the API answers 404 with an empty page.
+    if (!response.ok && response.status !== 404) {
+      throw new Error("Failed to search restaurants");
     }
 
     return response.json();
   };
 
   const { data: results, isLoading } = useQuery(
-    ["searchRestaurants", searchState],
+    ["searchRestaurants", city, searchState],
     createSearchRequest,
     { enabled: !!city }
   );

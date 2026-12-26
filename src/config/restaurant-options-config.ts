@@ -55,13 +55,9 @@ export const cuisineList = [
   "Ragi Mudde",
   "Mysore Bonda",
   "Coorgi Pandi Curry",
-  "Neer Dosa",
 
   // Tamil Nadu
-  "Chettinad Chicken",
   "Kothu Parotta",
-  "Pongal",
-  "Rasam",
   "Meen Kuzhambu",
   "Idiyappam",
   "Paruppu Payasam",
@@ -69,8 +65,6 @@ export const cuisineList = [
 
   // Kerala
   "Kerala Fish Curry",
-  "Appam",
-  "Puttu",
   "Erissery",
   "Beef Fry",
   "Avial",

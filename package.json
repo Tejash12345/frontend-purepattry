@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -31,7 +34,7 @@
     "react-dom": "^18.3.1",
     "react-hook-form": "^7.52.1",
     "react-query": "^3.39.3",
-    "react-router-dom": "^6.25.1",
+    "react-router-dom": "^7.18.8",
     "sonner": "^1.5.0",
     "tailwind-merge": "^2.4.0",
     "tailwindcss-animate": "^1.0.7",
