@@ -3,14 +3,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import DetailsSection from "./DetailsSection";
-import { Separator } from "@/components/ui/separator";
 import CuisinesSection from "./CuisinesSection";
 import MenuSection from "./MenuSection";
 import ImageSection from "./ImageSection";
 import LoadingButton from "@/components/LoadingButton";
 import { Button } from "@/components/ui/button";
 import { Restaurant } from "@/types";
-import { useEffect } from "react";
 
 // Vercel rejects request bodies over 4.5 MB, so the API accepts images up to 4 MB.
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
@@ -19,51 +17,53 @@ const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 // 110.00000000000001, which Stripe rejects.
 const toPaise = (rupees: number) => Math.round(rupees * 100).toString();
 
-const formSchema = z
-  .object({
-    restaurantName: z.string({
-      required_error: "restuarant name is required",
-    }),
-    city: z.string({
-      required_error: "city is required",
-    }),
-    country: z.string({
-      required_error: "country is required",
-    }),
-    deliveryPrice: z.coerce.number({
-      required_error: "delivery price is required",
-      invalid_type_error: "must be a valid number",
-    }),
-    estimatedDeliveryTime: z.coerce.number({
-      required_error: "estimated delivery time is required",
-      invalid_type_error: "must be a valid number",
-    }),
-    cuisines: z.array(z.string()).nonempty({
-      message: "please select at least one item",
-    }),
-    menuItems: z
-      .array(
-        z.object({
-          _id: z.string().optional(),
-          name: z.string().min(1, "name is required"),
-          price: z.coerce.number().min(1, "price is required"),
-        })
-      )
-      .min(1, "please add at least one menu item"),
-    imageUrl: z.string().optional(),
-    imageFile: z
-      .instanceof(File, { message: "image is required" })
-      .refine((file) => file.size <= MAX_IMAGE_BYTES, {
-        message: "image must be 4 MB or smaller",
-      })
-      .optional(),
-  })
-  .refine((data) => data.imageUrl || data.imageFile, {
-    message: "Either image URL or image File must be provided",
-    path: ["imageFile"],
+// An empty field would otherwise be read as 0.
+const requiredNumber = (message: string) =>
+  z
+    .union([z.string(), z.number()], { required_error: message })
+    .refine((value) => String(value).trim() !== "", message)
+    .transform(Number)
+    .refine((value) => !Number.isNaN(value), "Must be a number");
+
+const photoSchema = z
+  .instanceof(File, { message: "Add a photo of your restaurant or food" })
+  .refine((file) => file.size <= MAX_IMAGE_BYTES, {
+    message: "The photo must be 4 MB or smaller",
   });
 
-type RestaurantFormData = z.infer<typeof formSchema>;
+const formSchema = z.object({
+  restaurantName: z.string().trim().min(1, "Name is required"),
+  city: z.string().trim().min(1, "City is required"),
+  country: z.string().trim().min(1, "Country is required"),
+  deliveryPrice: requiredNumber("Delivery price is required").pipe(
+    z.number().min(0, "Must be 0 or more")
+  ),
+  estimatedDeliveryTime: requiredNumber("Delivery time is required").pipe(
+    z.number().int("Must be whole minutes").min(1, "Must be 1 or more")
+  ),
+  cuisines: z.array(z.string()).nonempty({
+    message: "Pick at least one cuisine",
+  }),
+  menuItems: z
+    .array(
+      z.object({
+        _id: z.string().optional(),
+        name: z.string().trim().min(1, "Name is required"),
+        price: requiredNumber("Price is required").pipe(
+          z.number().min(1, "Must be 1 or more")
+        ),
+      })
+    )
+    .min(1, "Add at least one dish"),
+  imageUrl: z.string().optional(),
+  imageFile: photoSchema.optional(),
+});
+
+// An existing restaurant already has a photo.
+const newRestaurantSchema = formSchema.extend({ imageFile: photoSchema });
+
+type RestaurantFormInput = z.input<typeof formSchema>;
+type RestaurantFormData = z.output<typeof formSchema>;
 
 type Props = {
   restaurant?: Restaurant;
@@ -72,35 +72,28 @@ type Props = {
 };
 
 const ManageRestaurantForm = ({ onSave, isLoading, restaurant }: Props) => {
-  const form = useForm<RestaurantFormData>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      cuisines: [],
-      menuItems: [{ name: "", price: 0 }],
-    },
+  const form = useForm<RestaurantFormInput, unknown, RestaurantFormData>({
+    resolver: zodResolver(restaurant ? formSchema : newRestaurantSchema),
+    defaultValues: restaurant
+      ? {
+          ...restaurant,
+          deliveryPrice: restaurant.deliveryPrice / 100,
+          menuItems: restaurant.menuItems.map((item) => ({
+            ...item,
+            price: item.price / 100,
+          })),
+        }
+      : {
+          restaurantName: "",
+          city: "",
+          country: "India",
+          deliveryPrice: "",
+          estimatedDeliveryTime: "",
+          cuisines: [],
+          menuItems: [{ name: "", price: "" }],
+        },
   });
-
-  useEffect(() => {
-    if (!restaurant) {
-      return;
-    }
-
-    // stored in paise: 100 paise == 1 rupee
-    const deliveryPriceFormatted = restaurant.deliveryPrice / 100;
-
-    const menuItemsFormatted = restaurant.menuItems.map((item) => ({
-      ...item,
-      price: item.price / 100,
-    }));
-
-    const updatedRestaurant = {
-      ...restaurant,
-      deliveryPrice: deliveryPriceFormatted,
-      menuItems: menuItemsFormatted,
-    };
-
-    form.reset(updatedRestaurant);
-  }, [form, restaurant]);
+  const { isDirty } = form.formState;
 
   const onSubmit = (formDataJson: RestaurantFormData) => {
     const formData = new FormData();
@@ -135,18 +128,25 @@ const ManageRestaurantForm = ({ onSave, isLoading, restaurant }: Props) => {
 
   return (
     <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        className="space-y-8 bg-gray-50 p-10 rounded-lg"
-      >
+      <form onSubmit={form.handleSubmit(onSubmit)}>
         <DetailsSection />
-        <Separator />
         <CuisinesSection />
-        <Separator />
         <MenuSection />
-        <Separator />
         <ImageSection />
-        {isLoading ? <LoadingButton /> : <Button type="submit">Submit</Button>}
+        <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-end gap-4 border-t bg-background px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:mx-0 sm:px-0">
+          {isDirty && restaurant && (
+            <span className="text-sm text-muted-foreground">
+              Unsaved changes
+            </span>
+          )}
+          {isLoading ? (
+            <LoadingButton className="min-w-36">Saving</LoadingButton>
+          ) : (
+            <Button type="submit" className="min-w-36">
+              {restaurant ? "Save changes" : "Add restaurant"}
+            </Button>
+          )}
+        </div>
       </form>
     </Form>
   );

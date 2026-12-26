@@ -18,19 +18,29 @@ import { useEffect } from "react";
 
 const formSchema = z.object({
   email: z.string().optional(),
-  name: z.string().min(1, "name is required"),
-  addressLine1: z.string().min(1, "Address Line 1 is required"),
+  name: z.string().min(1, "Name is required"),
+  addressLine1: z.string().min(1, "Address is required"),
   city: z.string().min(1, "City is required"),
   country: z.string().min(1, "Country is required"),
 });
 
 export type UserFormData = z.infer<typeof formSchema>;
 
+// A new account only has an email, and an empty field needs an empty text.
+const toFormValues = (user: User): UserFormData => ({
+  email: user.email,
+  name: user.name ?? "",
+  addressLine1: user.addressLine1 ?? "",
+  city: user.city ?? "",
+  country: user.country ?? "",
+});
+
 type Props = {
   currentUser: User;
   onSave: (userProfileData: UserFormData) => void;
   isLoading: boolean;
   title?: string;
+  description?: string;
   buttonText?: string;
 };
 
@@ -38,29 +48,25 @@ const UserProfileForm = ({
   onSave,
   isLoading,
   currentUser,
-  title = "User Profile",
-  buttonText = "Submit",
+  title = "Your profile",
+  description = "This address is filled in for you when you order.",
+  buttonText = "Save",
 }: Props) => {
   const form = useForm<UserFormData>({
     resolver: zodResolver(formSchema),
-    defaultValues: currentUser,
+    defaultValues: toFormValues(currentUser),
   });
 
   useEffect(() => {
-    form.reset(currentUser);
+    form.reset(toFormValues(currentUser));
   }, [currentUser, form]);
 
   return (
     <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(onSave)}
-        className="space-y-4 bg-gray-50 rounded-lg md:p-10"
-      >
-        <div>
-          <h2 className="text-2xl font-bold">{title}</h2>
-          <FormDescription>
-            View and change your profile information here
-          </FormDescription>
+      <form onSubmit={form.handleSubmit(onSave)} className="space-y-5">
+        <div className="space-y-1 pr-8">
+          <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
+          <FormDescription className="text-sm">{description}</FormDescription>
         </div>
         <FormField
           control={form.control}
@@ -69,7 +75,7 @@ const UserProfileForm = ({
             <FormItem>
               <FormLabel>Email</FormLabel>
               <FormControl>
-                <Input {...field} disabled className="bg-white" />
+                <Input {...field} disabled />
               </FormControl>
             </FormItem>
           )}
@@ -82,22 +88,22 @@ const UserProfileForm = ({
             <FormItem>
               <FormLabel>Name</FormLabel>
               <FormControl>
-                <Input {...field} className="bg-white" />
+                <Input {...field} autoComplete="name" />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
 
-        <div className="flex flex-col md:flex-row gap-4">
+        <div className="grid gap-5 sm:grid-cols-2">
           <FormField
             control={form.control}
             name="addressLine1"
             render={({ field }) => (
-              <FormItem className="flex-1">
-                <FormLabel>Address Line 1</FormLabel>
+              <FormItem className="sm:col-span-2">
+                <FormLabel>Address</FormLabel>
                 <FormControl>
-                  <Input {...field} className="bg-white" />
+                  <Input {...field} autoComplete="address-line1" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -107,10 +113,10 @@ const UserProfileForm = ({
             control={form.control}
             name="city"
             render={({ field }) => (
-              <FormItem className="flex-1">
+              <FormItem>
                 <FormLabel>City</FormLabel>
                 <FormControl>
-                  <Input {...field} className="bg-white" />
+                  <Input {...field} autoComplete="address-level2" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -120,10 +126,10 @@ const UserProfileForm = ({
             control={form.control}
             name="country"
             render={({ field }) => (
-              <FormItem className="flex-1">
+              <FormItem>
                 <FormLabel>Country</FormLabel>
                 <FormControl>
-                  <Input {...field} className="bg-white" />
+                  <Input {...field} autoComplete="country-name" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -131,9 +137,9 @@ const UserProfileForm = ({
           />
         </div>
         {isLoading ? (
-          <LoadingButton />
+          <LoadingButton className="w-full sm:w-auto" />
         ) : (
-          <Button type="submit" className="bg-orange-500">
+          <Button type="submit" className="w-full sm:w-auto">
             {buttonText}
           </Button>
         )}

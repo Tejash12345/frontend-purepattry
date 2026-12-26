@@ -1,5 +1,4 @@
 import { useAuth0 } from "@auth0/auth0-react";
-import { useLocation } from "react-router-dom";
 import { Button } from "./ui/button";
 import LoadingButton from "./LoadingButton";
 import {
@@ -11,7 +10,8 @@ import {
 import UserProfileForm, {
   UserFormData,
 } from "@/forms/user-profile-form/UserProfileForm";
-import { useGetMyUser } from "@/api/MyUserApi";
+import { useGetMyUser, useUpdateMyUser } from "@/api/MyUserApi";
+import { useLogin } from "@/auth/useLogin";
 
 type Props = {
   onCheckout: (userFormData: UserFormData) => void;
@@ -20,32 +20,19 @@ type Props = {
 };
 
 const CheckoutButton = ({ onCheckout, disabled, isLoading }: Props) => {
-  const {
-    isAuthenticated,
-    isLoading: isAuthLoading,
-    loginWithRedirect,
-  } = useAuth0();
-
-  const { pathname } = useLocation();
+  const { isAuthenticated, isLoading: isAuthLoading } = useAuth0();
+  const login = useLogin();
 
   const {
     currentUser,
-    isLoading: isGetUserLoading,
     isError: isGetUserError,
     refetch: refetchUser,
   } = useGetMyUser();
-
-  const onLogin = async () => {
-    await loginWithRedirect({
-      appState: {
-        returnTo: pathname,
-      },
-    });
-  };
+  const { updateUser } = useUpdateMyUser({ silent: true });
 
   if (!isAuthLoading && !isAuthenticated) {
     return (
-      <Button onClick={onLogin} className="bg-orange-500 flex-1">
+      <Button onClick={login} className="w-full">
         Log in to check out
       </Button>
     );
@@ -53,37 +40,54 @@ const CheckoutButton = ({ onCheckout, disabled, isLoading }: Props) => {
 
   if (isGetUserError && !currentUser) {
     return (
-      <Button
-        onClick={() => refetchUser()}
-        variant="outline"
-        className="flex-1"
-      >
+      <Button onClick={() => refetchUser()} variant="outline" className="w-full">
         Unable to load your profile. Try again
       </Button>
     );
   }
 
-  if (isAuthLoading || !currentUser || isLoading) {
-    return <LoadingButton />;
+  if (isAuthLoading || !currentUser) {
+    return <LoadingButton className="w-full" />;
   }
+
+  const hasAddress = !!currentUser.addressLine1;
+
+  const handleCheckout = (userFormData: UserFormData) => {
+    if (!hasAddress) {
+      updateUser(userFormData);
+    }
+    onCheckout(userFormData);
+  };
 
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button disabled={disabled} className="bg-orange-500 flex-1">
+        <Button disabled={disabled} className="w-full">
           Go to checkout
         </Button>
       </DialogTrigger>
       <DialogContent
         aria-describedby={undefined}
-        className="max-w-[425px] md:min-w-[700px] bg-gray-50"
+        onOpenAutoFocus={(event) => {
+          // With the address already filled in, a focused field would only bring up the
+          // keyboard and cover the form.
+          if (hasAddress) {
+            event.preventDefault();
+            (event.currentTarget as HTMLElement).focus();
+          }
+        }}
       >
-        <DialogTitle className="sr-only">Confirm Delivery Details</DialogTitle>
+        <DialogTitle className="sr-only">Confirm delivery details</DialogTitle>
         <UserProfileForm
           currentUser={currentUser}
-          onSave={onCheckout}
-          isLoading={isGetUserLoading}
-          title="Confirm Delivery Details"
+          onSave={handleCheckout}
+          isLoading={isLoading}
+          title="Confirm delivery details"
+          description={
+            hasAddress
+              ? "Where should we bring your food? A change here is for this order only."
+              : "Where should we bring your food? We will save this address to your profile for next time."
+          }
           buttonText="Continue to payment"
         />
       </DialogContent>

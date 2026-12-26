@@ -9,10 +9,10 @@ type Props = {
 
 const Layout = ({ children, showHero = false }: Props) => {
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex min-h-dvh flex-col">
       <Header />
       {showHero && <Hero />}
-      <div className="container mx-auto flex-1 py-10">{children}</div>
+      <main className="container mx-auto flex-1 py-6 md:py-10">{children}</main>
       <Footer />
     </div>
   );

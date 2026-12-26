@@ -1,10 +1,10 @@
-import { Button } from "./ui/button";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "./ui/dropdown-menu";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "./ui/select";
 
 type Props = {
   onChange: (value: string) => void;
@@ -17,39 +17,36 @@ const SORT_OPTIONS = [
     value: "bestMatch",
   },
   {
+    label: "Rating",
+    value: "rating",
+  },
+  {
     label: "Delivery price",
     value: "deliveryPrice",
   },
   {
-    label: "Estimated delivery time",
+    label: "Delivery time",
     value: "estimatedDeliveryTime",
   },
 ];
 
 const SortOptionDropdown = ({ onChange, sortOption }: Props) => {
-  const selectedSortLabel =
-    SORT_OPTIONS.find((option) => option.value === sortOption)?.label ||
-    SORT_OPTIONS[0].label;
-
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild className="cursor-pointer">
-        <Button variant="outline" className="w-full">
-          Sort by: {selectedSortLabel}
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent>
+    <Select value={sortOption} onValueChange={onChange}>
+      <SelectTrigger
+        aria-label="Sort by"
+        className="min-w-0 flex-1 font-semibold lg:w-52 lg:flex-none"
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
         {SORT_OPTIONS.map((option) => (
-          <DropdownMenuItem
-            key={option.value}
-            className="cursor-pointer"
-            onClick={() => onChange(option.value)}
-          >
+          <SelectItem key={option.value} value={option.value}>
             {option.label}
-          </DropdownMenuItem>
+          </SelectItem>
         ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </SelectContent>
+    </Select>
   );
 };
 

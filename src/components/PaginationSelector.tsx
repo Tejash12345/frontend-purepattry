@@ -1,11 +1,5 @@
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "./ui/pagination";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Button } from "./ui/button";
 
 type Props = {
   page: number;
@@ -14,42 +8,37 @@ type Props = {
 };
 
 const PaginationSelector = ({ page, pages, onPageChange }: Props) => {
-  const pageNumbers = [];
-  for (let i = 1; i <= pages; i++) {
-    pageNumbers.push(i);
+  if (pages <= 1) {
+    return null;
   }
 
   return (
-    <Pagination>
-      <PaginationContent>
-        {page !== 1 && (
-          <PaginationItem>
-            <PaginationPrevious
-              href="#"
-              onClick={() => onPageChange(page - 1)}
-            />
-          </PaginationItem>
-        )}
-
-        {pageNumbers.map((number) => (
-          <PaginationItem key={number}>
-            <PaginationLink
-              href="#"
-              onClick={() => onPageChange(number)}
-              isActive={page === number}
-            >
-              {number}
-            </PaginationLink>
-          </PaginationItem>
-        ))}
-
-        {page < pages && (
-          <PaginationItem>
-            <PaginationNext href="#" onClick={() => onPageChange(page + 1)} />
-          </PaginationItem>
-        )}
-      </PaginationContent>
-    </Pagination>
+    <nav
+      aria-label="Pages"
+      className="flex items-center justify-center gap-4 pt-4"
+    >
+      <Button
+        variant="outline"
+        size="icon"
+        aria-label="Previous page"
+        disabled={page <= 1}
+        onClick={() => onPageChange(page - 1)}
+      >
+        <ChevronLeft size={20} />
+      </Button>
+      <span className="text-sm font-semibold tabular-nums">
+        Page {page} of {pages}
+      </span>
+      <Button
+        variant="outline"
+        size="icon"
+        aria-label="Next page"
+        disabled={page >= pages}
+        onClick={() => onPageChange(page + 1)}
+      >
+        <ChevronRight size={20} />
+      </Button>
+    </nav>
   );
 };
 

@@ -1,3 +1,4 @@
+import { plural } from "@/lib/utils";
 import { Link } from "react-router-dom";
 
 type Props = {
@@ -7,16 +8,18 @@ type Props = {
 
 const SearchResultInfo = ({ total, city }: Props) => {
   return (
-    <div className="text-xl font-bold flex flex-col gap-3 justify-between lg:items-center lg:flex-row">
-      <span>
-        {total} Restaurants found in {city}
-        <Link
-          to="/"
-          className="ml-1 text-sm font-semibold underline cursor-pointer text-blue-500"
-        >
-          Change Location
-        </Link>
-      </span>
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3">
+      <div role="status" className="min-w-0">
+        <h1 className="break-words text-xl font-bold tracking-tight md:text-2xl">
+          {plural(total, "restaurant")} in {city}
+        </h1>
+      </div>
+      <Link
+        to="/"
+        className="flex h-11 items-center rounded-md text-sm font-semibold text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        Change city
+      </Link>
     </div>
   );
 };

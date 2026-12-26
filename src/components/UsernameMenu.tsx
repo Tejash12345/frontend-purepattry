@@ -1,13 +1,13 @@
-import { CircleUserRound } from "lucide-react";
+import { ChevronDown, CircleUserRound, LogOut, Store } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
 import { useAuth0 } from "@auth0/auth0-react";
 import { Link } from "react-router-dom";
-import { Separator } from "./ui/separator";
 import { Button } from "./ui/button";
 
 const UsernameMenu = () => {
@@ -15,34 +15,31 @@ const UsernameMenu = () => {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex items-center px-3 font-bold hover:text-orange-500 gap-2">
-        <CircleUserRound className="text-orange-500" />
-        {user?.email}
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" className="px-3">
+          <CircleUserRound size={22} className="text-primary" />
+          <span className="max-w-48 truncate">{user?.email}</span>
+          <ChevronDown size={16} />
+        </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent>
-        <DropdownMenuItem>
-          <Link
-            to="/manage-restaurant"
-            className="font-bold hover:text-orange-500"
-          >
-            Manage Restaurant
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuItem asChild>
+          <Link to="/manage-restaurant">
+            <Store size={18} /> Manage Restaurant
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem>
-          <Link to="/user-profile" className="font-bold hover:text-orange-500">
-            User Profile
+        <DropdownMenuItem asChild>
+          <Link to="/user-profile">
+            <CircleUserRound size={18} /> User Profile
           </Link>
         </DropdownMenuItem>
-        <Separator />
-        <DropdownMenuItem>
-          <Button
-            onClick={() =>
-          logout({ logoutParams: { returnTo: window.location.origin } })
-        }
-            className="flex flex-1 font-bold bg-orange-500"
-          >
-            Log Out
-          </Button>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onSelect={() =>
+            logout({ logoutParams: { returnTo: window.location.origin } })
+          }
+        >
+          <LogOut size={18} /> Log Out
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

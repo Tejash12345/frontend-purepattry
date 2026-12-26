@@ -1,8 +1,13 @@
 import { API_BASE_URL } from "@/config/env";
+import { isActiveOrder } from "@/config/order-status-config";
+import { addToCart } from "@/lib/cart";
+import { getErrorMessage } from "@/lib/utils";
 import { Order } from "@/types";
 import { useAuth0 } from "@auth0/auth0-react";
-import { useMutation, useQuery } from "react-query";
+import { useMutation, useQuery, useQueryClient } from "react-query";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { getRestaurantByIdRequest } from "./RestaurantApi";
 
 export const useGetMyOrders = () => {
   const { getAccessTokenSilently } = useAuth0();
@@ -27,7 +32,9 @@ export const useGetMyOrders = () => {
     "fetchMyOrders",
     getMyOrdersRequest,
     {
-      refetchInterval: 5000,
+      // Quick while something can change, slow once everything has arrived.
+      refetchInterval: (data) =>
+        !data || data.some(isActiveOrder) ? 5000 : 30000,
     }
   );
 
@@ -74,8 +81,9 @@ export const useCreateCheckoutSession = () => {
     );
 
     if (!response.ok) {
-      const body = await response.json().catch(() => null);
-      throw new Error(body?.message || "Unable to create checkout session");
+      throw new Error(
+        await getErrorMessage(response, "Unable to create checkout session")
+      );
     }
 
     return response.json();
@@ -97,4 +105,103 @@ export const useCreateCheckoutSession = () => {
     createCheckoutSession,
     isLoading,
   };
+};
+
+type SaveReviewRequest = {
+  order: Order;
+  rating: number;
+  comment: string;
+};
+
+export const useSaveReview = () => {
+  const queryClient = useQueryClient();
+  const { getAccessTokenSilently } = useAuth0();
+
+  const saveReviewRequest = async ({
+    order,
+    rating,
+    comment,
+  }: SaveReviewRequest) => {
+    const accessToken = await getAccessTokenSilently();
+
+    const response = await fetch(
+      `${API_BASE_URL}/api/order/${order._id}/review`,
+      {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ rating, comment }),
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(
+        await getErrorMessage(response, "Unable to save your review")
+      );
+    }
+  };
+
+  const { mutate: saveReview, isLoading } = useMutation(saveReviewRequest, {
+    onSuccess: (_data, { order }) => {
+      toast.success("Thank you, your review is saved");
+      queryClient.invalidateQueries(["fetchRestaurant", order.restaurant._id]);
+      queryClient.invalidateQueries([
+        "fetchRestaurantReviews",
+        order.restaurant._id,
+      ]);
+      return queryClient.invalidateQueries("fetchMyOrders");
+    },
+    onError: (error: Error) => {
+      toast.error(error.message);
+    },
+  });
+
+  return { saveReview, isLoading };
+};
+
+// Fills the cart from a past order, using today's menu and prices.
+export const useOrderAgain = () => {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  const { mutate: orderAgain, isLoading } = useMutation(
+    ({ restaurant }: Order) =>
+      queryClient.fetchQuery(["fetchRestaurant", restaurant._id], () =>
+        getRestaurantByIdRequest(restaurant._id)
+      ),
+    {
+      onSuccess: (restaurant, order) => {
+        const items: { menuItemId: string; quantity: number }[] = [];
+        const missing: string[] = [];
+
+        order.cartItems.forEach(({ menuItemId, name, quantity }) => {
+          const menuItem =
+            restaurant.menuItems.find((item) => item._id === menuItemId) ??
+            restaurant.menuItems.find((item) => item.name === name);
+
+          if (menuItem) {
+            items.push({ menuItemId: menuItem._id, quantity });
+          } else {
+            missing.push(name);
+          }
+        });
+
+        addToCart(restaurant, items);
+        navigate(`/detail/${restaurant._id}`);
+
+        if (missing.length > 0) {
+          toast.warning(`No longer on the menu: ${missing.join(", ")}`);
+        } else {
+          toast.success("Added to your cart");
+        }
+      },
+      onError: () => {
+        toast.error("Unable to load the menu. Please try again.");
+      },
+    }
+  );
+
+  return { orderAgain, isLoading };
 };

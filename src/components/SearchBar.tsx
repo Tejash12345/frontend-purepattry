@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Form, FormControl, FormField, FormItem } from "./ui/form";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import { useEffect } from "react";
@@ -20,9 +20,18 @@ type Props = {
   placeHolder: string;
   onReset?: () => void;
   searchQuery?: string;
+  required?: boolean;
+  suggestions?: string[];
 };
 
-const SearchBar = ({ onSubmit, onReset, placeHolder, searchQuery }: Props) => {
+const SearchBar = ({
+  onSubmit,
+  onReset,
+  placeHolder,
+  searchQuery = "",
+  required,
+  suggestions,
+}: Props) => {
   const form = useForm<SearchForm>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -47,41 +56,53 @@ const SearchBar = ({ onSubmit, onReset, placeHolder, searchQuery }: Props) => {
   return (
     <Form {...form}>
       <form
+        role="search"
         onSubmit={form.handleSubmit(onSubmit)}
-        className={`flex items-center gap-3 justify-between flex-row border-2 rounded-full p-3 ${
-          form.formState.errors.searchQuery && "border-red-500"
-        }`}
+        className="flex items-center gap-1 rounded-full border border-input bg-background p-1.5 pl-4 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary"
       >
-        <Search
-          strokeWidth={2.5}
-          size={30}
-          className="ml-1 text-orange-500 hidden md:block"
-        />
+        <Search size={20} className="shrink-0 text-primary" />
         <FormField
           control={form.control}
           name="searchQuery"
           render={({ field }) => (
-            <FormItem className="flex-1">
+            <FormItem className="min-w-0 flex-1">
               <FormControl>
                 <Input
                   {...field}
-                  className="border-none shadow-none text-xl focus-visible:ring-0"
+                  required={required}
+                  // A space alone is not a search.
+                  pattern={required ? ".*\\S.*" : undefined}
+                  aria-label={placeHolder}
+                  enterKeyHint="search"
+                  autoComplete="off"
+                  list={suggestions && "search-suggestions"}
+                  className="border-none px-2 focus-visible:ring-0"
                   placeholder={placeHolder}
                 />
               </FormControl>
             </FormItem>
           )}
         />
-
-        <Button
-          onClick={handleReset}
-          type="button"
-          variant="outline"
-          className="rounded-full"
-        >
-          Reset
-        </Button>
-        <Button type="submit" className="rounded-full bg-orange-500">
+        {suggestions && (
+          <datalist id="search-suggestions">
+            {suggestions.map((suggestion) => (
+              <option key={suggestion} value={suggestion} />
+            ))}
+          </datalist>
+        )}
+        {form.watch("searchQuery") && (
+          <Button
+            onClick={handleReset}
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="shrink-0 rounded-full"
+            aria-label="Clear search"
+          >
+            <X size={18} />
+          </Button>
+        )}
+        <Button type="submit" className="shrink-0 rounded-full">
           Search
         </Button>
       </form>

@@ -1,6 +1,5 @@
 import {
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -8,86 +7,70 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useFormContext } from "react-hook-form";
+import FormSection from "./FormSection";
+
+type FieldProps = {
+  name: string;
+  label: string;
+  placeholder?: string;
+  inputMode?: "decimal" | "numeric";
+  className?: string;
+};
+
+const DetailsField = ({
+  name,
+  label,
+  placeholder,
+  inputMode,
+  className,
+}: FieldProps) => {
+  const { control } = useFormContext();
+
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem className={className}>
+          <FormLabel>{label}</FormLabel>
+          <FormControl>
+            <Input {...field} inputMode={inputMode} placeholder={placeholder} />
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+};
 
 const DetailsSection = () => {
-  const { control } = useFormContext();
   return (
-    <div className="space-y-2">
-      <div>
-        <h2 className="text-2xl font-bold">Details</h2>
-        <FormDescription>
-          Enter the details about your restaurant
-        </FormDescription>
-      </div>
-      <FormField
-        control={control}
-        name="restaurantName"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Name</FormLabel>
-            <FormControl>
-              <Input {...field} className="bg-white" />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-      <div className="flex gap-4">
-        <FormField
-          control={control}
-          name="city"
-          render={({ field }) => (
-            <FormItem className="flex-1">
-              <FormLabel>City</FormLabel>
-              <FormControl>
-                <Input {...field} className="bg-white" />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
+    <FormSection
+      title="Details"
+      description="What customers see first, and what a delivery costs."
+    >
+      <div className="grid items-start gap-5 sm:grid-cols-2">
+        <DetailsField
+          name="restaurantName"
+          label="Name"
+          className="sm:col-span-2"
         />
-        <FormField
-          control={control}
-          name="country"
-          render={({ field }) => (
-            <FormItem className="flex-1">
-              <FormLabel>Country</FormLabel>
-              <FormControl>
-                <Input {...field} className="bg-white" />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
+        <DetailsField name="city" label="City" />
+        <DetailsField name="country" label="Country" />
+        <DetailsField
+          name="deliveryPrice"
+          label="Delivery price (₹)"
+          placeholder="30"
+          inputMode="decimal"
+        />
+        <DetailsField
+          name="estimatedDeliveryTime"
+          label="Delivery time (minutes)"
+          placeholder="30"
+          inputMode="numeric"
         />
       </div>
-
-      <FormField
-        control={control}
-        name="deliveryPrice"
-        render={({ field }) => (
-          <FormItem className="max-w-[25%]">
-            <FormLabel>Delivery price (₹)</FormLabel>
-            <FormControl>
-              <Input {...field} className="bg-white" placeholder="1.50" />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-      <FormField
-        control={control}
-        name="estimatedDeliveryTime"
-        render={({ field }) => (
-          <FormItem className="max-w-[25%]">
-            <FormLabel>Estimated Delivery Time (minutes)</FormLabel>
-            <FormControl>
-              <Input {...field} className="bg-white" placeholder="30" />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-    </div>
+    </FormSection>
   );
 };
 

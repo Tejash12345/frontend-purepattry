@@ -1,4 +1,4 @@
-import { CircleUserRound, Menu } from "lucide-react";
+import { Menu } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -6,43 +6,40 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "./ui/sheet";
-import { Separator } from "./ui/separator";
 import { Button } from "./ui/button";
 import { useAuth0 } from "@auth0/auth0-react";
+import { useLogin } from "@/auth/useLogin";
 import MobileNavLinks from "./MobileNavLinks";
 
 const MobileNav = () => {
-  const { isAuthenticated, loginWithRedirect, user } = useAuth0();
+  const { isAuthenticated, user } = useAuth0();
+  const login = useLogin();
 
   return (
     <Sheet>
-      <SheetTrigger>
-        <Menu className="text-orange-500" />
+      <SheetTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label="Open menu">
+          <Menu size={24} />
+        </Button>
       </SheetTrigger>
-      <SheetContent className="space-y-3">
-        <SheetTitle>
-          {isAuthenticated ? (
-            <span className="flex items-center font-bold gap-2">
-              <CircleUserRound className="text-orange-500" />
-              {user?.email}
-            </span>
-          ) : (
-            <span> Welcome to PurePattry.com!</span>
-          )}
-        </SheetTitle>
-        <Separator />
-        <SheetDescription className="flex flex-col gap-4">
-          {isAuthenticated ? (
-            <MobileNavLinks />
-          ) : (
-            <Button
-              onClick={() => loginWithRedirect()}
-              className="flex-1 font-bold bg-orange-500"
-            >
-              Log In
-            </Button>
-          )}
-        </SheetDescription>
+      <SheetContent className="space-y-5">
+        <div className="pr-10">
+          <SheetTitle>
+            {isAuthenticated ? "Your account" : "Welcome to PurePattry"}
+          </SheetTitle>
+          <SheetDescription className={isAuthenticated ? "truncate" : ""}>
+            {isAuthenticated
+              ? user?.email
+              : "Log in to order, save favourites and follow a delivery."}
+          </SheetDescription>
+        </div>
+        {isAuthenticated ? (
+          <MobileNavLinks />
+        ) : (
+          <Button onClick={login} className="w-full">
+            Log In
+          </Button>
+        )}
       </SheetContent>
     </Sheet>
   );

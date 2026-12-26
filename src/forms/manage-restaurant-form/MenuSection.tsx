@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
-import { FormDescription, FormField, FormItem } from "@/components/ui/form";
+import { Plus } from "lucide-react";
 import { useFieldArray, useFormContext } from "react-hook-form";
+import FormSection from "./FormSection";
 import MenuItemInput from "./MenuItemInput";
 
 const MenuSection = () => {
@@ -18,37 +19,43 @@ const MenuSection = () => {
   });
 
   return (
-    <div className="space-y-2">
-      <div>
-        <h2 className="text-2xl font-bold">Menu</h2>
-        <FormDescription>
-          Create your menu and give each item a name and a price
-        </FormDescription>
-      </div>
-      <FormField
-        control={control}
-        name="menuItems"
-        render={() => (
-          <FormItem className="flex flex-col gap-2">
-            {fields.map((field, index) => (
-              <MenuItemInput
-                key={field.id}
-                index={index}
-                removeMenuItem={() => remove(index)}
-              />
-            ))}
-          </FormItem>
+    <FormSection
+      title="Menu"
+      description="Each dish with its price. Carts always use the price you save here."
+    >
+      <div className="space-y-3">
+        {fields.length > 0 && (
+          <div
+            aria-hidden
+            className="grid grid-cols-[1fr_5.5rem_2.75rem] gap-2 text-sm font-medium sm:grid-cols-[1fr_8rem_2.75rem] sm:gap-3"
+          >
+            <span>Dish</span>
+            <span>Price (₹)</span>
+          </div>
         )}
-      />
-      {fields.length === 0 && typeof listError === "string" && (
-        <p className="text-[0.8rem] font-medium text-destructive">
-          {listError}
-        </p>
-      )}
-      <Button type="button" onClick={() => append({ name: "", price: "" })}>
-        Add Menu Item
-      </Button>
-    </div>
+        <ul className="space-y-2">
+          {fields.map((field, index) => (
+            <MenuItemInput
+              key={field.id}
+              index={index}
+              removeMenuItem={() => remove(index)}
+            />
+          ))}
+        </ul>
+        {fields.length === 0 && typeof listError === "string" && (
+          <p className="text-[0.8rem] font-medium text-destructive">
+            {listError}
+          </p>
+        )}
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => append({ name: "", price: "" })}
+        >
+          <Plus size={18} /> Add dish
+        </Button>
+      </div>
+    </FormSection>
   );
 };
 

@@ -1,30 +1,47 @@
+import { useLogin } from "@/auth/useLogin";
 import { useAuth0 } from "@auth0/auth0-react";
+import { NavLink } from "react-router-dom";
 import { Button } from "./ui/button";
 import UsernameMenu from "./UsernameMenu";
-import { Link } from "react-router-dom";
+
+const LINKS = [
+  { to: "/order-status", label: "Orders" },
+  { to: "/favourites", label: "Favourites" },
+];
 
 const MainNav = () => {
-  const { loginWithRedirect, isAuthenticated } = useAuth0();
+  const { isAuthenticated, isLoading } = useAuth0();
+  const login = useLogin();
+
+  if (isLoading) {
+    return null;
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <Button variant="ghost" onClick={login}>
+        Log In
+      </Button>
+    );
+  }
 
   return (
-    <span className="flex space-x-2 items-center">
-      {isAuthenticated ? (
-        <>
-          <Link to="/order-status" className="font-bold hover:text-orange-500">
-            Order Status
-          </Link>
-          <UsernameMenu />
-        </>
-      ) : (
-        <Button
-          variant="ghost"
-          className="font-bold hover:text-orange-500 hover:bg-white"
-          onClick={async () => await loginWithRedirect()}
+    <nav aria-label="Main" className="flex items-center gap-1">
+      {LINKS.map(({ to, label }) => (
+        <NavLink
+          key={to}
+          to={to}
+          className={({ isActive }) =>
+            `flex h-11 items-center rounded-lg px-4 text-sm font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              isActive ? "text-primary" : ""
+            }`
+          }
         >
-          Log In
-        </Button>
-      )}
-    </span>
+          {label}
+        </NavLink>
+      ))}
+      <UsernameMenu />
+    </nav>
   );
 };
 

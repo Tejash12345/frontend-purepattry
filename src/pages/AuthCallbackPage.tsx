@@ -1,5 +1,6 @@
 import { useCreateMyUser } from "@/api/MyUserApi";
 import { useAuth0 } from "@auth0/auth0-react";
+import { Loader2 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -37,7 +38,15 @@ const AuthCallbackPage = () => {
     finishLogin();
   }, [createUser, error, isLoading, navigate, state, user]);
 
-  return <>Loading...</>;
+  return (
+    <div
+      role="status"
+      className="flex min-h-dvh items-center justify-center gap-3 font-semibold"
+    >
+      <Loader2 className="animate-spin text-primary" />
+      Logging you in
+    </div>
+  );
 };
 
 export default AuthCallbackPage;

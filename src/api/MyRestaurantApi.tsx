@@ -1,15 +1,9 @@
 import { API_BASE_URL } from "@/config/env";
-import { Order, Restaurant } from "@/types";
+import { getErrorMessage } from "@/lib/utils";
+import { Order, OrderStatus, Restaurant, RestaurantStats } from "@/types";
 import { useAuth0 } from "@auth0/auth0-react";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "sonner";
-
-// Shows the server's reason (for example an image that is too large).
-const getErrorMessage = async (response: Response, fallback: string) => {
-  const body = await response.json().catch(() => null);
-  return body?.message || body?.errors?.[0]?.msg || fallback;
-};
-
 
 export const useGetMyRestaurant = () => {
   const { getAccessTokenSilently } = useAuth0();
@@ -118,7 +112,7 @@ export const useUpdateMyRestaurant = () => {
     updateRestaurantRequest,
     {
       onSuccess: (restaurant) => {
-        toast.success("Restaurant Updated");
+        toast.success("Restaurant updated");
         queryClient.setQueryData("fetchMyRestaurant", restaurant);
       },
       onError: (error: Error) => {
@@ -128,6 +122,45 @@ export const useUpdateMyRestaurant = () => {
   );
 
   return { updateRestaurant, isLoading };
+};
+
+export const useGetMyRestaurantStats = (days: number) => {
+  const { getAccessTokenSilently } = useAuth0();
+
+  const getStatsRequest = async (): Promise<RestaurantStats> => {
+    const accessToken = await getAccessTokenSilently();
+    const params = new URLSearchParams({
+      days: days.toString(),
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    });
+
+    const response = await fetch(
+      `${API_BASE_URL}/api/my/restaurant/stats?${params.toString()}`,
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Failed to get sales");
+    }
+
+    return response.json();
+  };
+
+  const {
+    data: stats,
+    isLoading,
+    isError,
+    isPreviousData,
+    refetch,
+  } = useQuery(["fetchMyRestaurantStats", days], getStatsRequest, {
+    keepPreviousData: true,
+  });
+
+  return { stats, isLoading, isError, isPreviousData, refetch };
 };
 
 export const useGetMyRestaurantOrders = () => {
@@ -170,7 +203,7 @@ export const useGetMyRestaurantOrders = () => {
 
 type UpdateOrderStatusRequest = {
   orderId: string;
-  status: string;
+  status: OrderStatus;
 };
 
 export const useUpdateMyRestaurantOrder = () => {
@@ -206,6 +239,7 @@ export const useUpdateMyRestaurantOrder = () => {
     {
       onSuccess: () => {
         toast.success("Order updated");
+        // Returned, so the button keeps its loading state until the list is up to date.
         return queryClient.invalidateQueries("fetchMyRestaurantOrders");
       },
       onError: () => {

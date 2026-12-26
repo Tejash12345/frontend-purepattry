@@ -1,55 +1,109 @@
 import { useGetMyOrders } from "@/api/OrderApi";
-import OrderStatusDetail from "@/components/OrderStatusDetail";
-import OrderStatusHeader from "@/components/OrderStatusHeader";
-import { AspectRatio } from "@/components/ui/aspect-ratio";
-import { useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import ActiveOrderCard from "@/components/ActiveOrderCard";
+import EmptyState from "@/components/EmptyState";
+import PastOrderCard from "@/components/PastOrderCard";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { getStatusLabel, isActiveOrder } from "@/config/order-status-config";
+import { removeCart } from "@/lib/cart";
+import { usePageTitle } from "@/lib/usePageTitle";
+import { OrderStatus } from "@/types";
+import { ReceiptText, WifiOff } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 
 const OrderStatusPage = () => {
   const { orders, isLoading, isError } = useGetMyOrders();
   const [searchParams, setSearchParams] = useSearchParams();
+  const seenStatuses = useRef(new Map<string, OrderStatus>());
+
+  usePageTitle("Your orders");
 
   // Stripe returns here after a successful payment: empty that restaurant's
   // cart, then drop the parameters so a reload cannot empty a newer one.
   useEffect(() => {
     const paidRestaurantId = searchParams.get("restaurantId");
     if (searchParams.get("success") === "true" && paidRestaurantId) {
-      sessionStorage.removeItem(`cartItems-${paidRestaurantId}`);
+      removeCart(paidRestaurantId);
       setSearchParams({}, { replace: true });
     }
   }, [searchParams, setSearchParams]);
 
+  // Says what changed since the last time the orders were checked.
+  useEffect(() => {
+    orders?.forEach(({ _id, status, restaurant }) => {
+      const seen = seenStatuses.current.get(_id);
+      if (seen && seen !== status) {
+        toast.info(
+          status === "paid"
+            ? "Payment received. Your order is with the restaurant."
+            : `${restaurant.restaurantName}: ${getStatusLabel(
+                status
+              ).toLowerCase()}`
+        );
+      }
+      seenStatuses.current.set(_id, status);
+    });
+  }, [orders]);
+
   if (isLoading) {
-    return "Loading...";
+    return (
+      <div className="space-y-6" aria-busy="true" aria-label="Loading">
+        <Skeleton className="h-9 w-48" />
+        <Skeleton className="h-80 rounded-xl" />
+        <Skeleton className="h-40 rounded-xl" />
+      </div>
+    );
   }
 
   if (isError) {
-    return "Unable to load your orders. Retrying...";
+    return (
+      <EmptyState
+        icon={WifiOff}
+        title="Unable to load your orders"
+        description="Check your connection. We keep trying."
+      />
+    );
   }
 
   if (!orders || orders.length === 0) {
-    return "No orders found";
+    return (
+      <EmptyState
+        icon={ReceiptText}
+        title="No orders yet"
+        description="Once you order, you can follow the delivery here."
+      >
+        <Button asChild>
+          <Link to="/">Find a restaurant</Link>
+        </Button>
+      </EmptyState>
+    );
   }
 
+  const activeOrders = orders.filter(isActiveOrder);
+  const pastOrders = orders.filter((order) => !isActiveOrder(order));
+
   return (
-    <div className="space-y-10">
-      {orders.map((order) => (
-        <div
-          key={order._id}
-          className="space-y-10 bg-gray-50 p-10 rounded-lg"
-        >
-          <OrderStatusHeader order={order} />
-          <div className="grid gap-10 md:grid-cols-2">
-            <OrderStatusDetail order={order} />
-            <AspectRatio ratio={16 / 5}>
-              <img
-                src={order.restaurant.imageUrl}
-                className="rounded-md object-cover h-full w-full"
-              />
-            </AspectRatio>
-          </div>
-        </div>
-      ))}
+    <div className="mx-auto max-w-4xl space-y-8">
+      <h1 className="text-3xl font-extrabold tracking-tight">Your orders</h1>
+      {activeOrders.length > 0 && (
+        <section aria-label="Orders on the way" className="space-y-4">
+          {activeOrders.map((order) => (
+            <ActiveOrderCard key={order._id} order={order} />
+          ))}
+        </section>
+      )}
+      {pastOrders.length > 0 && (
+        <section aria-labelledby="past-orders-title" className="space-y-4">
+          <h2 id="past-orders-title" className="text-xl font-bold">
+            Past orders
+          </h2>
+          {pastOrders.map((order) => (
+            <PastOrderCard key={order._id} order={order} />
+          ))}
+        </section>
+      )}
     </div>
   );
 };

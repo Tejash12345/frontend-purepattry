@@ -7,6 +7,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Trash2 } from "lucide-react";
 import { useFormContext } from "react-hook-form";
 
 type Props = {
@@ -15,25 +16,20 @@ type Props = {
 };
 
 const MenuItemInput = ({ index, removeMenuItem }: Props) => {
-  const { control } = useFormContext();
+  const { control, watch } = useFormContext();
 
   return (
-    <div className="flex flex-row items-end gap-2">
+    <li className="grid grid-cols-[1fr_5.5rem_2.75rem] items-start gap-2 sm:grid-cols-[1fr_8rem_2.75rem] sm:gap-3">
       <FormField
         control={control}
         name={`menuItems.${index}.name`}
         render={({ field }) => (
           <FormItem>
-            <FormLabel className="flex items-center gap-1">
-              Name <FormMessage />
-            </FormLabel>
+            <FormLabel className="sr-only">Dish {index + 1}</FormLabel>
             <FormControl>
-              <Input
-                {...field}
-                placeholder="Cheese Pizza"
-                className="bg-white"
-              />
+              <Input {...field} placeholder="Masala Dosa" />
             </FormControl>
+            <FormMessage />
           </FormItem>
         )}
       />
@@ -42,23 +38,27 @@ const MenuItemInput = ({ index, removeMenuItem }: Props) => {
         name={`menuItems.${index}.price`}
         render={({ field }) => (
           <FormItem>
-            <FormLabel className="flex items-center gap-1">
-              Price (₹) <FormMessage />
+            <FormLabel className="sr-only">
+              Price of dish {index + 1} in rupees
             </FormLabel>
             <FormControl>
-              <Input {...field} placeholder="8.00" className="bg-white" />
+              <Input {...field} inputMode="decimal" placeholder="80" />
             </FormControl>
+            <FormMessage />
           </FormItem>
         )}
       />
       <Button
         type="button"
+        variant="ghost"
+        size="icon"
         onClick={removeMenuItem}
-        className="bg-red-500 max-h-fit"
+        aria-label={`Remove ${watch(`menuItems.${index}.name`) || "this dish"}`}
+        className="mt-2 text-muted-foreground hover:text-destructive"
       >
-        Remove
+        <Trash2 size={18} />
       </Button>
-    </div>
+    </li>
   );
 };
 

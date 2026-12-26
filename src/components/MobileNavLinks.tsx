@@ -1,45 +1,42 @@
+import { CircleUserRound, Heart, LogOut, ReceiptText, Store } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Button } from "./ui/button";
 import { SheetClose } from "./ui/sheet";
 import { useAuth0 } from "@auth0/auth0-react";
 
+const LINKS = [
+  { to: "/order-status", label: "Orders", icon: ReceiptText },
+  { to: "/favourites", label: "Favourites", icon: Heart },
+  { to: "/manage-restaurant", label: "My Restaurant", icon: Store },
+  { to: "/user-profile", label: "User Profile", icon: CircleUserRound },
+];
+
+const ITEM_CLASS =
+  "flex h-12 w-full items-center gap-3 rounded-lg px-3 font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
 const MobileNavLinks = () => {
   const { logout } = useAuth0();
+
   return (
-    <>
-      <SheetClose asChild>
-        <Link
-          to="/order-status"
-          className="flex bg-white items-center font-bold hover:text-orange-500"
-        >
-          Order Status
-        </Link>
-      </SheetClose>
-      <SheetClose asChild>
-        <Link
-          to="/manage-restaurant"
-          className="flex bg-white items-center font-bold hover:text-orange-500"
-        >
-          My Restaurant
-        </Link>
-      </SheetClose>
-      <SheetClose asChild>
-        <Link
-          to="/user-profile"
-          className="flex bg-white items-center font-bold hover:text-orange-500"
-        >
-          User Profile
-        </Link>
-      </SheetClose>
-      <Button
+    <nav aria-label="Main" className="-mx-3">
+      {LINKS.map(({ to, label, icon: Icon }) => (
+        <SheetClose key={to} asChild>
+          <Link to={to} className={ITEM_CLASS}>
+            <Icon size={20} className="text-primary" />
+            {label}
+          </Link>
+        </SheetClose>
+      ))}
+      <button
+        type="button"
         onClick={() =>
           logout({ logoutParams: { returnTo: window.location.origin } })
         }
-        className="flex items-center px-3 font-bold hover:bg-gray-500"
+        className={`${ITEM_CLASS} mt-2 text-muted-foreground`}
       >
+        <LogOut size={20} />
         Log Out
-      </Button>
-    </>
+      </button>
+    </nav>
   );
 };
 

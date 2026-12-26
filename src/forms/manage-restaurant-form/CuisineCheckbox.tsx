@@ -1,5 +1,4 @@
-import { Checkbox } from "@/components/ui/checkbox";
-import { FormControl, FormItem, FormLabel } from "@/components/ui/form";
+import { Check } from "lucide-react";
 import { ControllerRenderProps, FieldValues } from "react-hook-form";
 
 type Props = {
@@ -8,25 +7,31 @@ type Props = {
 };
 
 const CuisineCheckbox = ({ cuisine, field }: Props) => {
+  const isSelected = field.value.includes(cuisine);
+
   return (
-    <FormItem className="flex flex-row items-center space-x-1 space-y-0 mt-2">
-      <FormControl>
-        <Checkbox
-          className="bg-white"
-          checked={field.value.includes(cuisine)}
-          onCheckedChange={(checked) => {
-            if (checked) {
-              field.onChange([...field.value, cuisine]);
-            } else {
-              field.onChange(
-                field.value.filter((value: string) => value !== cuisine)
-              );
-            }
-          }}
-        />
-      </FormControl>
-      <FormLabel className="text-sm font-normal">{cuisine}</FormLabel>
-    </FormItem>
+    <label
+      className={`flex h-11 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 ${
+        isSelected
+          ? "border-primary bg-accent font-semibold text-primary"
+          : "border-input hover:bg-accent"
+      }`}
+    >
+      <input
+        type="checkbox"
+        className="sr-only"
+        checked={isSelected}
+        onChange={() =>
+          field.onChange(
+            isSelected
+              ? field.value.filter((value: string) => value !== cuisine)
+              : [...field.value, cuisine]
+          )
+        }
+      />
+      {isSelected && <Check size={16} strokeWidth={3} />}
+      {cuisine}
+    </label>
   );
 };
 

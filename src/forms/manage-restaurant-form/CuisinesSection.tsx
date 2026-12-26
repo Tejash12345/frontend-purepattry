@@ -1,30 +1,24 @@
-import {
-  FormDescription,
-  FormField,
-  FormItem,
-  FormMessage,
-} from "@/components/ui/form";
+import { FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { cuisineList } from "@/config/restaurant-options-config";
 import { useFormContext } from "react-hook-form";
 import CuisineCheckbox from "./CuisineCheckbox";
+import FormSection from "./FormSection";
 
 const CuisinesSection = () => {
   const { control } = useFormContext();
 
   return (
-    <div className="space-y-2">
-      <div>
-        <h2 className="text-2xl font-bold">Cuisines</h2>
-        <FormDescription>
-          Select the cuisines that your restaurant serves
-        </FormDescription>
-      </div>
+    <FormSection
+      title="Cuisines"
+      description="Customers filter by these, so pick everything you serve."
+    >
       <FormField
         control={control}
         name="cuisines"
         render={({ field }) => (
-          <FormItem>
-            <div className="grid md:grid-cols-5 gap-1">
+          <FormItem className="space-y-3">
+            <FormMessage />
+            <div className="flex flex-wrap gap-2">
               {cuisineList.map((cuisineItem) => (
                 <CuisineCheckbox
                   key={cuisineItem}
@@ -33,11 +27,10 @@ const CuisinesSection = () => {
                 />
               ))}
             </div>
-            <FormMessage />
           </FormItem>
         )}
       />
-    </div>
+    </FormSection>
   );
 };
 

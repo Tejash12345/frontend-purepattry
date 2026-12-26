@@ -1,94 +1,82 @@
-import { cuisineList } from "@/config/restaurant-options-config";
-import { Label } from "./ui/label";
-import { Check, ChevronDown, ChevronUp } from "lucide-react";
-import { ChangeEvent } from "react";
+import { CuisineCount } from "@/types";
+import { Check } from "lucide-react";
+import { useState } from "react";
 import { Button } from "./ui/button";
 
 type Props = {
-  onChange: (cuisines: string[]) => void;
+  cuisines: CuisineCount[];
   selectedCuisines: string[];
-  isExpanded: boolean;
-  onExpandedClick: () => void;
+  onChange: (cuisines: string[]) => void;
 };
 
-const CuisineFilter = ({
-  onChange,
-  selectedCuisines,
-  isExpanded,
-  onExpandedClick,
-}: Props) => {
-  const handleCuisinesChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const clickedCuisine = event.target.value;
-    const isChecked = event.target.checked;
+const COLLAPSED_COUNT = 10;
 
-    const newCuisinesList = isChecked
-      ? [...selectedCuisines, clickedCuisine]
-      : selectedCuisines.filter((cuisine) => cuisine !== clickedCuisine);
+const CuisineFilter = ({ cuisines, selectedCuisines, onChange }: Props) => {
+  const [isExpanded, setIsExpanded] = useState(false);
 
-    onChange(newCuisinesList);
-  };
+  // A selected cuisine stays in the list, so it can always be switched off.
+  const options = [
+    ...selectedCuisines.map((name) => ({
+      name,
+      count: cuisines.find((cuisine) => cuisine.name === name)?.count ?? 0,
+    })),
+    ...cuisines.filter(({ name }) => !selectedCuisines.includes(name)),
+  ];
 
-  const handleCuisinesReset = () => onChange([]);
+  const toggleCuisine = (name: string) =>
+    onChange(
+      selectedCuisines.includes(name)
+        ? selectedCuisines.filter((cuisine) => cuisine !== name)
+        : [...selectedCuisines, name]
+    );
 
   return (
-    <>
-      <div className="flex justify-between items-center px-2">
-        <div className="text-md font-semibold mb-2">Filter By Cuisine</div>
-        <div
-          onClick={handleCuisinesReset}
-          className="text-sm font-semibold mb-2 underline cursor-pointer text-blue-500"
-        >
-          Reset Filters
-        </div>
-      </div>
-
-      <div className="space-y-2 flex flex-col">
-        {cuisineList
-          .slice(0, isExpanded ? cuisineList.length : 7)
-          .map((cuisine) => {
-            const isSelected = selectedCuisines.includes(cuisine);
-            return (
-              <div key={cuisine} className="flex">
-                <input
-                  id={`cuisine_${cuisine}`}
-                  type="checkbox"
-                  className="hidden"
-                  value={cuisine}
-                  checked={isSelected}
-                  onChange={handleCuisinesChange}
-                />
-                <Label
-                  htmlFor={`cuisine_${cuisine}`}
-                  className={`flex flex-1 items-center cursor-pointer text-sm rounded-full px-4 py-2 font-semibold ${
-                    isSelected
-                      ? "border border-green-600 text-green-600"
-                      : "border border-slate-300"
-                  }`}
-                >
-                  {isSelected && <Check size={20} strokeWidth={3} />}
-                  {cuisine}
-                </Label>
-              </div>
-            );
-          })}
-
+    <fieldset className="space-y-1">
+      <legend className="flex h-11 w-full items-center font-bold">
+        Cuisines
+      </legend>
+      {options
+        .slice(0, isExpanded ? options.length : COLLAPSED_COUNT)
+        .map(({ name, count }) => {
+          const isSelected = selectedCuisines.includes(name);
+          return (
+            <label
+              key={name}
+              className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 text-sm hover:bg-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
+                isSelected ? "font-semibold" : ""
+              }`}
+            >
+              <input
+                type="checkbox"
+                className="sr-only"
+                checked={isSelected}
+                onChange={() => toggleCuisine(name)}
+              />
+              <span
+                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+                  isSelected
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-input"
+                }`}
+              >
+                {isSelected && <Check size={14} strokeWidth={3} />}
+              </span>
+              <span className="flex-1">{name}</span>
+              <span className="tabular-nums text-muted-foreground">{count}</span>
+            </label>
+          );
+        })}
+      {options.length > COLLAPSED_COUNT && (
         <Button
-          onClick={onExpandedClick}
+          type="button"
           variant="link"
-          className="mt-4 flex-1"
+          className="px-2"
+          onClick={() => setIsExpanded((expanded) => !expanded)}
         >
-          {isExpanded ? (
-            <span className="flex flex-row items-center">
-              View Less <ChevronUp />
-            </span>
-          ) : (
-            <span className="flex flex-row items-center">
-              View More <ChevronDown />
-            </span>
-          )}
+          {isExpanded ? "Show fewer" : `Show all ${options.length}`}
         </Button>
-      </div>
-    </>
+      )}
+    </fieldset>
   );
 };
 

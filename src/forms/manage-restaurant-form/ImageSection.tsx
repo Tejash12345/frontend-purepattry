@@ -1,53 +1,59 @@
-import { AspectRatio } from "@/components/ui/aspect-ratio";
 import {
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
+  FormLabel,
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { useEffect, useState } from "react";
 import { useFormContext } from "react-hook-form";
+import FormSection from "./FormSection";
 
 const ImageSection = () => {
   const { control, watch } = useFormContext();
 
   const existingImageUrl = watch("imageUrl");
+  const imageFile = watch("imageFile");
+  const [previewUrl, setPreviewUrl] = useState<string>();
+
+  useEffect(() => {
+    if (!(imageFile instanceof File)) {
+      setPreviewUrl(undefined);
+      return;
+    }
+    const url = URL.createObjectURL(imageFile);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [imageFile]);
+
+  const shownImageUrl = previewUrl ?? existingImageUrl;
 
   return (
-    <div className="space-y-2">
-      <div>
-        <h2 className="text-2xl font-bold">Image</h2>
-        <FormDescription>
-          Add an image that will be displayed on your restaurant listing in the
-          search results. Adding a new image will overwrite the existing one.
-        </FormDescription>
-      </div>
-
-      <div className="flex flex-col gap-8 md:w-[50%]">
-        {existingImageUrl && (
-          <AspectRatio ratio={16 / 9}>
-            <img
-              src={existingImageUrl}
-              className="rounded-md object-cover h-full w-full"
-            />
-          </AspectRatio>
+    <FormSection
+      title="Photo"
+      description="Shown in the search results and at the top of your page. A new photo replaces the old one."
+    >
+      <div className="max-w-md space-y-4">
+        {shownImageUrl && (
+          <img
+            src={shownImageUrl}
+            alt={previewUrl ? "The new photo" : "The current photo"}
+            className="aspect-[16/9] w-full rounded-xl bg-secondary object-cover"
+          />
         )}
         <FormField
           control={control}
           name="imageFile"
           render={({ field }) => (
             <FormItem>
+              <FormLabel>JPG or PNG, up to 4 MB</FormLabel>
               <FormControl>
                 <Input
-                  className="bg-white"
+                  className="py-0 pl-1 file:mr-3 file:h-9 file:rounded-md file:bg-secondary file:px-3 file:font-semibold leading-[2.6rem]"
                   type="file"
                   accept=".jpg, .jpeg, .png"
-                  onChange={(event) =>
-                    field.onChange(
-                      event.target.files ? event.target.files[0] : null
-                    )
-                  }
+                  onChange={(event) => field.onChange(event.target.files?.[0])}
                 />
               </FormControl>
               <FormMessage />
@@ -55,7 +61,7 @@ const ImageSection = () => {
           )}
         />
       </div>
-    </div>
+    </FormSection>
   );
 };
 

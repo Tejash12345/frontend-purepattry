@@ -1,5 +1,6 @@
 import { API_BASE_URL } from "@/config/env";
-import { User } from "@/types";
+import { useLogin } from "@/auth/useLogin";
+import { Restaurant, User } from "@/types";
 import { useAuth0 } from "@auth0/auth0-react";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "sonner";
@@ -91,7 +92,7 @@ type UpdateMyUserRequest = {
   country: string;
 };
 
-export const useUpdateMyUser = () => {
+export const useUpdateMyUser = ({ silent = false } = {}) => {
   const queryClient = useQueryClient();
   const { getAccessTokenSilently } = useAuth0();
 
@@ -116,13 +117,118 @@ export const useUpdateMyUser = () => {
 
   const { mutate: updateUser, isLoading } = useMutation(updateMyUserRequest, {
     onSuccess: () => {
-      toast.success("User profile updated!");
+      if (!silent) {
+        toast.success("Profile updated");
+      }
       queryClient.invalidateQueries("fetchCurrentUser");
     },
     onError: (error: Error) => {
-      toast.error(error.message);
+      if (!silent) {
+        toast.error(error.message);
+      }
     },
   });
 
   return { updateUser, isLoading };
+};
+
+export const useFavourites = () => {
+  const queryClient = useQueryClient();
+  const { getAccessTokenSilently, isAuthenticated } = useAuth0();
+  const { currentUser } = useGetMyUser();
+  const login = useLogin();
+
+  const setFavouriteRequest = async ({
+    restaurantId,
+    favourite,
+  }: {
+    restaurantId: string;
+    favourite: boolean;
+  }) => {
+    const accessToken = await getAccessTokenSilently();
+
+    const response = await fetch(
+      `${API_BASE_URL}/api/my/user/favourites/${restaurantId}`,
+      {
+        method: favourite ? "PUT" : "DELETE",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Failed to update favourites");
+    }
+  };
+
+  const { mutate: setFavourite } = useMutation(setFavouriteRequest, {
+    // The heart changes at once; the server's answer follows.
+    onMutate: async ({ restaurantId, favourite }) => {
+      await queryClient.cancelQueries("fetchCurrentUser");
+      queryClient.setQueryData<User | undefined>("fetchCurrentUser", (user) => {
+        if (!user) {
+          return user;
+        }
+        const others = (user.favourites ?? []).filter(
+          (id) => id !== restaurantId
+        );
+        return {
+          ...user,
+          favourites: favourite ? [...others, restaurantId] : others,
+        };
+      });
+    },
+    onError: () => {
+      toast.error("Unable to update your favourites. Please try again.");
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries("fetchCurrentUser");
+      queryClient.invalidateQueries("fetchMyFavourites");
+    },
+  });
+
+  const isFavourite = (restaurantId: string) =>
+    !!currentUser?.favourites?.includes(restaurantId);
+
+  const toggleFavourite = (restaurantId: string) => {
+    if (!isAuthenticated) {
+      toast("Log in to save your favourite restaurants", {
+        action: { label: "Log in", onClick: login },
+      });
+      return;
+    }
+    setFavourite({ restaurantId, favourite: !isFavourite(restaurantId) });
+  };
+
+  return { isFavourite, toggleFavourite };
+};
+
+export const useGetMyFavourites = () => {
+  const { getAccessTokenSilently } = useAuth0();
+
+  const getMyFavouritesRequest = async (): Promise<Restaurant[]> => {
+    const accessToken = await getAccessTokenSilently();
+
+    const response = await fetch(`${API_BASE_URL}/api/my/user/favourites`, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error("Failed to get favourites");
+    }
+
+    return response.json();
+  };
+
+  const {
+    data: favourites,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery("fetchMyFavourites", getMyFavouritesRequest);
+
+  return { favourites, isLoading, isError, refetch };
 };
