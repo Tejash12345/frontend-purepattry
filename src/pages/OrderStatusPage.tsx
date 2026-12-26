@@ -2,12 +2,29 @@ import { useGetMyOrders } from "@/api/OrderApi";
 import OrderStatusDetail from "@/components/OrderStatusDetail";
 import OrderStatusHeader from "@/components/OrderStatusHeader";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
+import { useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 
 const OrderStatusPage = () => {
-  const { orders, isLoading } = useGetMyOrders();
+  const { orders, isLoading, isError } = useGetMyOrders();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Stripe returns here after a successful payment: empty that restaurant's
+  // cart, then drop the parameters so a reload cannot empty a newer one.
+  useEffect(() => {
+    const paidRestaurantId = searchParams.get("restaurantId");
+    if (searchParams.get("success") === "true" && paidRestaurantId) {
+      sessionStorage.removeItem(`cartItems-${paidRestaurantId}`);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   if (isLoading) {
     return "Loading...";
+  }
+
+  if (isError) {
+    return "Unable to load your orders. Retrying...";
   }
 
   if (!orders || orders.length === 0) {

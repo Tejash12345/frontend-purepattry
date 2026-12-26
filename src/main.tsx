@@ -23,7 +23,9 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     {missingEnv.length > 0 ? (
       <MissingConfig names={missingEnv} />
     ) : (
-      <Router>
+      // Transitions delay route state until after Auth0 reports the login, which
+      // loses the page the user logged in from.
+      <Router useTransitions={false}>
         <QueryClientProvider client={queryClient}>
           <Auth0ProviderWithNavigate>
             <AppRoutes />

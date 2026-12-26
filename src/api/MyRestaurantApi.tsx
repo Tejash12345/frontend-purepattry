@@ -35,12 +35,14 @@ export const useGetMyRestaurant = () => {
     return response.json();
   };
 
-  const { data: restaurant, isLoading } = useQuery(
-    "fetchMyRestaurant",
-    getMyRestaurantRequest
-  );
+  const {
+    data: restaurant,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery("fetchMyRestaurant", getMyRestaurantRequest);
 
-  return { restaurant, isLoading };
+  return { restaurant, isLoading, isError, refetch };
 };
 
 export const useCreateMyRestaurant = () => {
@@ -152,12 +154,18 @@ export const useGetMyRestaurantOrders = () => {
     return response.json();
   };
 
-  const { data: orders, isLoading } = useQuery(
+  const { data: orders, errorUpdatedAt } = useQuery(
     "fetchMyRestaurantOrders",
-    getMyRestaurantOrdersRequest
+    getMyRestaurantOrdersRequest,
+    {
+      refetchInterval: 15000,
+    }
   );
 
-  return { orders, isLoading };
+  // See useGetMyOrders: polling resets the query's own error state.
+  const isError = !orders && errorUpdatedAt > 0;
+
+  return { orders, isLoading: !orders && !isError, isError };
 };
 
 type UpdateOrderStatusRequest = {

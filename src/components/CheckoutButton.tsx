@@ -2,7 +2,12 @@ import { useAuth0 } from "@auth0/auth0-react";
 import { useLocation } from "react-router-dom";
 import { Button } from "./ui/button";
 import LoadingButton from "./LoadingButton";
-import { Dialog, DialogContent, DialogTrigger } from "./ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "./ui/dialog";
 import UserProfileForm, {
   UserFormData,
 } from "@/forms/user-profile-form/UserProfileForm";
@@ -23,7 +28,12 @@ const CheckoutButton = ({ onCheckout, disabled, isLoading }: Props) => {
 
   const { pathname } = useLocation();
 
-  const { currentUser, isLoading: isGetUserLoading } = useGetMyUser();
+  const {
+    currentUser,
+    isLoading: isGetUserLoading,
+    isError: isGetUserError,
+    refetch: refetchUser,
+  } = useGetMyUser();
 
   const onLogin = async () => {
     await loginWithRedirect({
@@ -41,6 +51,18 @@ const CheckoutButton = ({ onCheckout, disabled, isLoading }: Props) => {
     );
   }
 
+  if (isGetUserError && !currentUser) {
+    return (
+      <Button
+        onClick={() => refetchUser()}
+        variant="outline"
+        className="flex-1"
+      >
+        Unable to load your profile. Try again
+      </Button>
+    );
+  }
+
   if (isAuthLoading || !currentUser || isLoading) {
     return <LoadingButton />;
   }
@@ -52,7 +74,11 @@ const CheckoutButton = ({ onCheckout, disabled, isLoading }: Props) => {
           Go to checkout
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-[425px] md:min-w-[700px] bg-gray-50">
+      <DialogContent
+        aria-describedby={undefined}
+        className="max-w-[425px] md:min-w-[700px] bg-gray-50"
+      >
+        <DialogTitle className="sr-only">Confirm Delivery Details</DialogTitle>
         <UserProfileForm
           currentUser={currentUser}
           onSave={onCheckout}

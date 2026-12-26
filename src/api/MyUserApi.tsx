@@ -25,7 +25,12 @@ export const useGetMyUser = () => {
     return response.json();
   };
 
-  const { data: currentUser, isLoading } = useQuery(
+  const {
+    data: currentUser,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery(
     "fetchCurrentUser",
     getMyUserRequest,
     {
@@ -37,7 +42,7 @@ export const useGetMyUser = () => {
     }
   );
 
-  return { currentUser, isLoading };
+  return { currentUser, isLoading, isError, refetch };
 };
 
 type CreateUserRequest = {

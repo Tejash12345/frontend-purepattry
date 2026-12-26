@@ -25,6 +25,8 @@ const Auth0ProviderWithNavigate = ({ children }: Props) => {
         redirect_uri: import.meta.env.VITE_AUTH0_CALLBACK_URL,
         audience: import.meta.env.VITE_AUTH0_AUDIENCE,
       }}
+      // Keeps the user logged in across reloads and the return from Stripe.
+      cacheLocation="localstorage"
       onRedirectCallback={onRedirectCallback}
     >
       {children}

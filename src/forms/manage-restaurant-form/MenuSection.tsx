@@ -4,7 +4,13 @@ import { useFieldArray, useFormContext } from "react-hook-form";
 import MenuItemInput from "./MenuItemInput";
 
 const MenuSection = () => {
-  const { control } = useFormContext();
+  const {
+    control,
+    formState: { errors },
+  } = useFormContext();
+
+  // Errors about the list as a whole; each item shows its own.
+  const listError = errors.menuItems?.root?.message ?? errors.menuItems?.message;
 
   const { fields, append, remove } = useFieldArray({
     control,
@@ -34,6 +40,11 @@ const MenuSection = () => {
           </FormItem>
         )}
       />
+      {fields.length === 0 && typeof listError === "string" && (
+        <p className="text-[0.8rem] font-medium text-destructive">
+          {listError}
+        </p>
+      )}
       <Button type="button" onClick={() => append({ name: "", price: "" })}>
         Add Menu Item
       </Button>

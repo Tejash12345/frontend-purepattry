@@ -23,7 +23,7 @@ export const useGetMyOrders = () => {
     return response.json();
   };
 
-  const { data: orders, isLoading } = useQuery(
+  const { data: orders, errorUpdatedAt } = useQuery(
     "fetchMyOrders",
     getMyOrdersRequest,
     {
@@ -31,7 +31,11 @@ export const useGetMyOrders = () => {
     }
   );
 
-  return { orders, isLoading };
+  // Polling puts a failed query back into "loading", so rely on errorUpdatedAt
+  // to keep the error on screen until a request succeeds.
+  const isError = !orders && errorUpdatedAt > 0;
+
+  return { orders, isLoading: !orders && !isError, isError };
 };
 
 type CheckoutSessionRequest = {

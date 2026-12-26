@@ -41,13 +41,15 @@ const formSchema = z
     cuisines: z.array(z.string()).nonempty({
       message: "please select at least one item",
     }),
-    menuItems: z.array(
-      z.object({
-        _id: z.string().optional(),
-        name: z.string().min(1, "name is required"),
-        price: z.coerce.number().min(1, "price is required"),
-      })
-    ),
+    menuItems: z
+      .array(
+        z.object({
+          _id: z.string().optional(),
+          name: z.string().min(1, "name is required"),
+          price: z.coerce.number().min(1, "price is required"),
+        })
+      )
+      .min(1, "please add at least one menu item"),
     imageUrl: z.string().optional(),
     imageFile: z
       .instanceof(File, { message: "image is required" })
