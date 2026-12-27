@@ -57,8 +57,9 @@ const UserProfileForm = ({
     defaultValues: toFormValues(currentUser),
   });
 
+  // A fresher profile can arrive while somebody is typing: keep what they typed.
   useEffect(() => {
-    form.reset(toFormValues(currentUser));
+    form.reset(toFormValues(currentUser), { keepDirtyValues: true });
   }, [currentUser, form]);
 
   return (

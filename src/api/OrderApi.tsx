@@ -115,6 +115,39 @@ export const useCreateCheckoutSession = () => {
   };
 };
 
+// Asks the server to check a payment with Stripe right away. The webhook does the same a
+// little later, so a failure here needs no message: the page keeps checking.
+export const useConfirmPayment = () => {
+  const queryClient = useQueryClient();
+  const { getAccessTokenSilently } = useAuth0();
+
+  const { mutate: confirmPayment } = useMutation(
+    async (sessionId: string) => {
+      const accessToken = await getAccessTokenSilently();
+
+      const response = await fetch(`${API_BASE_URL}/api/order/checkout/confirm`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ sessionId }),
+      });
+
+      // A refused reference (400, 404) stays refused, so only other failures are retried.
+      if (!response.ok && ![400, 404].includes(response.status)) {
+        throw new Error("Unable to confirm the payment");
+      }
+    },
+    {
+      retry: 2,
+      onSuccess: () => queryClient.invalidateQueries("fetchMyOrders"),
+    }
+  );
+
+  return { confirmPayment };
+};
+
 type SaveReviewRequest = {
   order: Order;
   rating: number;

@@ -1,4 +1,4 @@
-import { useGetMyOrders } from "@/api/OrderApi";
+import { useConfirmPayment, useGetMyOrders } from "@/api/OrderApi";
 import ActiveOrderCard from "@/components/ActiveOrderCard";
 import EmptyState from "@/components/EmptyState";
 import PastOrderCard from "@/components/PastOrderCard";
@@ -15,7 +15,10 @@ import { toast } from "sonner";
 
 const OrderStatusPage = () => {
   const { orders, isLoading, isError } = useGetMyOrders();
+  const { confirmPayment } = useConfirmPayment();
   const [searchParams, setSearchParams] = useSearchParams();
+  const sessionId = searchParams.get("session_id");
+  const confirmedSession = useRef("");
   const seenStatuses = useRef(new Map<string, OrderStatus>());
 
   usePageTitle("Your orders");
@@ -26,9 +29,22 @@ const OrderStatusPage = () => {
     const paidRestaurantId = searchParams.get("restaurantId");
     if (searchParams.get("success") === "true" && paidRestaurantId) {
       removeCart(paidRestaurantId);
-      setSearchParams({}, { replace: true });
+      setSearchParams(sessionId ? { session_id: sessionId } : {}, {
+        replace: true,
+      });
     }
-  }, [searchParams, setSearchParams]);
+  }, [searchParams, setSearchParams, sessionId]);
+
+  // The payment reference stays in the address until the server has answered, so a
+  // reload or a new login tries again.
+  useEffect(() => {
+    if (sessionId && confirmedSession.current !== sessionId) {
+      confirmedSession.current = sessionId;
+      confirmPayment(sessionId, {
+        onSuccess: () => setSearchParams({}, { replace: true }),
+      });
+    }
+  }, [sessionId, setSearchParams, confirmPayment]);
 
   // Says what changed since the last time the orders were checked.
   useEffect(() => {
