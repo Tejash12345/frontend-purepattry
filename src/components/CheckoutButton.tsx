@@ -60,7 +60,8 @@ const CheckoutButton = ({ onCheckout, disabled, isLoading }: Props) => {
   };
 
   return (
-    <Dialog>
+    // The key closes the dialog when the last dish leaves the cart.
+    <Dialog key={String(disabled)}>
       <DialogTrigger asChild>
         <Button disabled={disabled} className="w-full">
           Go to checkout
@@ -74,6 +75,12 @@ const CheckoutButton = ({ onCheckout, disabled, isLoading }: Props) => {
           if (hasAddress) {
             event.preventDefault();
             (event.currentTarget as HTMLElement).focus();
+          }
+        }}
+        onPointerDownOutside={(event) => {
+          // Closing a notice must not close the form and lose a typed address.
+          if ((event.target as Element).closest("[data-sonner-toast]")) {
+            event.preventDefault();
           }
         }}
       >

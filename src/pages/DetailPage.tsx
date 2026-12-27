@@ -14,11 +14,36 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { UserFormData } from "@/forms/user-profile-form/UserProfileForm";
 import { getCartItems, setCartQuantities, useCarts } from "@/lib/cart";
 import { usePageTitle } from "@/lib/usePageTitle";
-import { plural } from "@/lib/utils";
+import { formatPrice, plural } from "@/lib/utils";
+import { CartItem, Restaurant } from "@/types";
 import { Info, UtensilsCrossed } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
+
+const getPriceChanges = (
+  previous: Restaurant,
+  current: Restaurant,
+  cartItems: CartItem[]
+) =>
+  [
+    ...cartItems.map(({ _id, name, price }) => ({
+      name,
+      price,
+      oldPrice: previous.menuItems.find((item) => item._id === _id)?.price,
+    })),
+    {
+      name: "Delivery",
+      price: current.deliveryPrice,
+      oldPrice: previous.deliveryPrice,
+    },
+  ].flatMap(({ name, price, oldPrice }) =>
+    oldPrice === undefined || oldPrice === price
+      ? []
+      : `${name} is now ${formatPrice(price)} instead of ${formatPrice(
+          oldPrice
+        )}`
+  );
 
 const DetailPage = () => {
   const { restaurantId } = useParams();
@@ -29,31 +54,62 @@ const DetailPage = () => {
     useCreateCheckoutSession();
   const { isFavourite, toggleFavourite } = useFavourites();
   const cart = useCarts()[restaurantId ?? ""];
+  const shownRestaurant = useRef<Restaurant>();
 
   usePageTitle(restaurant?.restaurantName);
 
-  // The owner took a dish off the menu while it was in this cart.
+  // The owner took a dish off the menu while it was in this cart, or changed a price
+  // since this page showed it.
   useEffect(() => {
+    const previous = shownRestaurant.current;
+    shownRestaurant.current = restaurant;
     if (!restaurant || !cart) {
       return;
     }
+    const changes: string[] = [];
     const removedIds = Object.keys(cart.quantities).filter(
       (id) => !restaurant.menuItems.some((menuItem) => menuItem._id === id)
     );
-    if (removedIds.length > 0) {
+    if (removedIds.length > 0 && previous === restaurant) {
+      // Not gone but new: another tab or the AI helper added it from a newer menu.
+      refetch();
+    } else if (removedIds.length > 0) {
       setCartQuantities(
         restaurant,
         Object.fromEntries(removedIds.map((id) => [id, 0]))
       );
-      toast.warning(
-        `Removed from your cart: ${plural(
-          removedIds.length,
-          "dish",
-          "dishes"
-        )} no longer on the menu`
+      const removedNames = (previous?.menuItems ?? [])
+        .filter(({ _id }) => removedIds.includes(_id))
+        .map(({ name }) => name);
+      changes.push(
+        removedNames.length === removedIds.length
+          ? `Removed from your cart, no longer on the menu: ${removedNames.join(
+              ", "
+            )}`
+          : `Removed from your cart: ${plural(
+              removedIds.length,
+              "dish",
+              "dishes"
+            )} no longer on the menu`
       );
     }
-  }, [cart, restaurant]);
+
+    const cartItems = getCartItems(restaurant.menuItems, cart);
+    if (previous?._id === restaurant._id && cartItems.length > 0) {
+      changes.push(...getPriceChanges(previous, restaurant, cartItems));
+    }
+
+    if (changes.length > 0) {
+      if (cartItems.length > 0) {
+        const total = cartItems.reduce(
+          (sum, { price, quantity }) => sum + price * quantity,
+          restaurant.deliveryPrice
+        );
+        changes.push(`Your total is now ${formatPrice(total)}`);
+      }
+      toast.warning(`${changes.join(". ")}.`, { duration: 10000 });
+    }
+  }, [cart, restaurant, refetch]);
 
   if (isLoading) {
     return (
@@ -97,8 +153,10 @@ const DetailPage = () => {
         menuItemId: cartItem._id,
         name: cartItem.name,
         quantity: cartItem.quantity.toString(),
+        shownPrice: cartItem.price,
       })),
       restaurantId: restaurant._id,
+      shownDeliveryPrice: restaurant.deliveryPrice,
       deliveryDetails: {
         name: userFormData.name,
         addressLine1: userFormData.addressLine1,

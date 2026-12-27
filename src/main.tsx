@@ -29,7 +29,13 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         <QueryClientProvider client={queryClient}>
           <Auth0ProviderWithNavigate>
             <AppRoutes />
-            <Toaster position="top-center" richColors closeButton />
+            <Toaster
+              position="top-center"
+              richColors
+              closeButton
+              // An open dialog switches off clicks everywhere else on the page.
+              className="pointer-events-auto"
+            />
           </Auth0ProviderWithNavigate>
         </QueryClientProvider>
       </Router>

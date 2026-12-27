@@ -25,6 +25,13 @@ type Props = {
 const OrderItemCard = ({ order }: Props) => {
   const { updateRestaurantStatus, isLoading } = useUpdateMyRestaurantOrder();
   const nextStep = NEXT_STEP[order.status];
+  // A paid order cannot go back to "Not paid yet".
+  const statuses = ORDER_STATUS.filter(
+    ({ value }) =>
+      value !== "placed" ||
+      value === order.status ||
+      order.totalAmount === undefined
+  );
 
   const handleStatusChange = (newStatus: OrderStatus) => {
     updateRestaurantStatus({ orderId: order._id, status: newStatus });
@@ -99,7 +106,7 @@ const OrderItemCard = ({ order }: Props) => {
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent position="popper">
-              {ORDER_STATUS.map((status) => (
+              {statuses.map((status) => (
                 <SelectItem key={status.value} value={status.value}>
                   {status.label}
                 </SelectItem>

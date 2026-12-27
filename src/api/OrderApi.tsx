@@ -50,6 +50,7 @@ type CheckoutSessionRequest = {
     menuItemId: string;
     name: string;
     quantity: string;
+    shownPrice: number;
   }[];
   deliveryDetails: {
     email: string;
@@ -58,9 +59,11 @@ type CheckoutSessionRequest = {
     city: string;
   };
   restaurantId: string;
+  shownDeliveryPrice: number;
 };
 
 export const useCreateCheckoutSession = () => {
+  const queryClient = useQueryClient();
   const { getAccessTokenSilently } = useAuth0();
 
   const createCheckoutSessionRequest = async (
@@ -95,8 +98,13 @@ export const useCreateCheckoutSession = () => {
       onSuccess: (data: { url: string }) => {
         window.location.href = data.url;
       },
-      onError: (error: Error) => {
+      onError: (error: Error, { restaurantId }) => {
         toast.error(error.message);
+        // The menu may have changed since the page was opened. Returned, so the button
+        // keeps its loading state until the page shows the current one.
+        return queryClient.prefetchQuery(["fetchRestaurant", restaurantId], () =>
+          getRestaurantByIdRequest(restaurantId)
+        );
       },
     }
   );
